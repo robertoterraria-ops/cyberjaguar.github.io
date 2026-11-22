@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Punto de Venta · Papelería</title>
+<script>try{document.documentElement.dataset.tema=localStorage.getItem("tema")||"claro"}catch(e){}</script>
+<style>
+/* ===== Estilos ===== */
+:root{--blue:#1d4ed8;--navy:#0f2a5c;--bg:#eef3fb;--line:#d7e0ef;--ink:#16233b;--muted:#5f6f8a;--green:#16a34a;--red:#dc2626;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--navy);color:#fff;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;padding:10px 20px}
+header h1{font-size:20px;margin:0}
+nav{display:flex;gap:4px;margin-right:auto}
+nav button{background:none;border:0;color:#bcd0f5;padding:8px 16px;border-radius:8px;font:600 14px inherit;cursor:pointer}
+nav button.on{background:#fff;color:var(--navy)}
+.hbtn{background:#ffffff22;color:#fff;border:0;padding:8px 12px;border-radius:8px;font:600 13px inherit;cursor:pointer}
+main{padding:16px;max-width:1400px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.pos{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.card h2,.card h3{margin:0 0 10px;font-size:17px}
+input,select,textarea{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff;color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 3px}
+.btn{background:var(--blue);color:#fff;border:0;padding:10px 16px;border-radius:8px;font:600 14px inherit;cursor:pointer}
+.btn.alt{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.scanrow{display:flex;gap:8px}
+#scan{font-size:18px;border:2px solid var(--blue)}
+#scan.bad{border-color:var(--red);background:#fef2f2}
+.sugg{position:relative}
+#sugg{position:absolute;left:0;right:0;top:4px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px #0002;z-index:10;display:none;max-height:320px;overflow:auto}
+#sugg div{padding:10px 12px;display:flex;justify-content:space-between;gap:10px;cursor:pointer;border-bottom:1px solid var(--line)}
+#sugg div:hover{background:#eff4ff}
+#readerBox{display:none;margin-top:12px}
+#reader{max-width:420px;margin:0 auto}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+th{color:var(--muted);font-size:13px}
+.n{text-align:right;white-space:nowrap}
+.qty{display:inline-flex;align-items:center;gap:4px}
+.qty button{width:30px;height:30px;border:1px solid var(--line);background:#fff;border-radius:6px;font-size:16px;cursor:pointer}
+.qty input{width:56px;text-align:center;padding:5px}
+.x{background:none;border:0;color:var(--red);font-size:18px;cursor:pointer}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+.sticky{position:sticky;top:12px}
+.row{display:flex;justify-content:space-between;padding:4px 0}
+.row.total{font-size:26px;font-weight:800;border-top:2px solid var(--ink);margin-top:8px;padding-top:10px;color:var(--navy)}
+.two{display:grid;grid-template-columns:90px 1fr;gap:8px}
+.pay{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.pay button{padding:10px 4px;border:2px solid var(--line);background:#fff;border-radius:8px;font:600 13px inherit;cursor:pointer}
+.pay button.on{border-color:var(--green);background:#e8f8ee;color:#166534}
+.change{background:#e8f8ee;color:#166534;border-radius:8px;padding:8px 12px;font-weight:700;display:flex;justify-content:space-between;margin-top:8px}
+.change.short{background:#fef2f2;color:var(--red)}
+.cobrar{width:100%;background:var(--green);font-size:18px;padding:14px;margin-top:12px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar h2{margin:0 auto 0 0}.bar input{width:260px}
+.badge{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#dbe7ff;color:var(--blue)}
+dialog{border:0;border-radius:14px;padding:0;width:min(520px,94vw);box-shadow:0 20px 60px #0005}
+dialog::backdrop{background:#0f2a5c99}
+dialog>div,dialog>form{padding:20px}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+/* Ticket */
+.ticket{font:13px/1.4 "Courier New",monospace;color:#000}
+.ticket h3{text-align:center;margin:0;font:700 16px "Courier New",monospace}
+.ticket .c{text-align:center}.ticket hr{border:0;border-top:1px dashed #000;margin:8px 0}
+.ticket table td,.ticket table th{border:0;padding:2px 0;font-size:13px;color:#000}
+.ticket .r{display:flex;justify-content:space-between}
+#toasts{position:fixed;right:14px;bottom:14px;display:grid;gap:8px;z-index:99}
+.toast{padding:12px 16px;border-radius:8px;color:#fff;font-weight:600;box-shadow:0 6px 20px #0003}
+.toast.ok{background:var(--green)}.toast.error{background:var(--red)}
+#banner{display:none;background:#fff;border:2px solid var(--red);border-radius:var(--r);padding:14px 18px;margin-bottom:14px}
+#banner h3{color:var(--red);margin:0 0 4px}
+.thumb,.tth,.cth{object-fit:cover;background:#e3eaf6;border-radius:8px;border:1px solid var(--line);display:block}
+.cth{width:44px;height:44px;flex:none}.ci{display:flex;gap:10px;align-items:center}
+.cat-top{display:flex;gap:10px;align-items:center;margin-bottom:10px}.cat-top h2{margin:0 auto 0 0}.cat-top select{width:auto}
+.catalogo{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;max-height:340px;overflow:auto;padding:2px}
+.tile{display:flex;flex-direction:column;gap:3px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;font:inherit;color:var(--ink)}
+.tile:hover{border-color:var(--blue);box-shadow:0 4px 14px #1d4ed822}
+.tile .tth{width:100%;aspect-ratio:1;height:auto}.tile b{font-size:13px;line-height:1.25}.tile span{color:var(--blue);font-weight:700}.tile small{color:var(--muted)}
+.tile.out{opacity:.5}
+.selwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.big{width:100%;aspect-ratio:1;object-fit:contain;background:#f3f6fb;border-radius:12px;border:1px solid var(--line);display:block}
+.price{font:800 30px system-ui;color:var(--blue)}.stk{font-weight:600}.stk.low{color:var(--red)}
+.qbig{display:flex;align-items:center;gap:10px;margin:12px 0}
+.qbig button{width:46px;height:46px;font-size:24px;border-radius:10px;border:2px solid var(--blue);background:#fff;color:var(--blue);cursor:pointer;font-weight:700}
+.qbig b{font-size:24px;min-width:40px;text-align:center}
+.cred{color:#166534;font-weight:600}
+.disc{opacity:.75}
+.devgrid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+.drow{display:flex;justify-content:space-between;gap:8px;padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.drow:hover{background:#eff4ff}.drow.on{background:#dbe7ff}
+.dlist{max-height:480px;overflow:auto}
+.btn.green{background:var(--green)}.btn.warn{background:#b45309}
+a.hbtn{text-decoration:none;display:inline-block}
+#prevLogo{max-height:90px;max-width:220px;object-fit:contain;display:none;margin:8px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px}
+#dTicket{background:#fff;color:#000}
+html[data-tema=oscuro]{--bg:#0e1522;--ink:#e6edf7;--muted:#9db0cb;--line:#2b3b55;color-scheme:dark}
+html[data-tema=oscuro] :is(.card,.tile,input,select,textarea,#sugg,.qty button,.pay button,.btn.alt,.qbig button){background:#172133;color:var(--ink)}
+html[data-tema=oscuro] th{background:#1e2b42}
+html[data-tema=oscuro] :is(.row.total,.price,.qbig b,.btn.alt){color:#8fb4ff}
+html[data-tema=oscuro] :is(.drow:hover,#sugg div:hover){background:#22314a}
+html[data-tema=oscuro] .drow.on{background:#274070}
+html[data-tema=oscuro] .pay button.on{background:#12351f;color:#9be6b4}
+html[data-tema=oscuro] #dTicket :is(input,select){background:#fff;color:#000}
+@media(max-width:960px){.pos,.devgrid{grid-template-columns:1fr}.sticky{position:static}.selwrap{grid-template-columns:1fr}}
+@media print{
+  body>*:not(dialog){display:none!important}
+  dialog{position:static;display:block;width:80mm;box-shadow:none;margin:0}
+  .noprint{display:none!important}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Libreria · Punto de venta</h1>
+  <nav id="tabs"><button data-v="venta" class="on">Venta</button><button data-v="hist">Facturas</button><button data-v="dev" class="disc">Devoluciones</button></nav>
+  <button class="hbtn" onclick="cargar()" title="Recargar productos">Actualizar productos</button>
+  <button class="hbtn" onclick="abrirConfig()">Configuración</button>
+  <a class="hbtn" href="index.html">Inicio</a><button class="hbtn" onclick="salir()">Salir (<span id="usr"></span>)</button>
+</header>
+
+<main>
+  <div id="banner"><h3>No se pudo conectar con Google Sheets</h3><p id="bannerMsg"></p><button class="btn" onclick="cargar()">Reintentar</button></div>
+
+  <!-- ============ VENTA ============ -->
+  <div id="venta" class="view on"><div class="pos">
+    <div>
+      <div class="card">
+        <label for="scan" style="margin-top:0">Escanea un código o busca por nombre</label>
+        <div class="scanrow sugg">
+          <input id="scan" autocomplete="off" placeholder="Código de barras / SKU / nombre…" autofocus>
+          <button class="btn" onclick="camara(!qr)">Cámara</button>
+          <div id="sugg" style="top:100%"></div>
+        </div>
+        <div id="readerBox"><div id="reader"></div><div class="foot"><button class="btn alt sm" onclick="camara(false)">Cerrar cámara</button></div></div>
+      </div>
+      <div class="card">
+        <div class="cat-top"><h2>Catálogo</h2><select id="catCat"><option value="">Todas las categorías</option></select></div>
+        <div class="catalogo" id="catalogo"><div class="empty">Cargando productos…</div></div>
+      </div>
+      <div class="card"><h2>Carrito <span class="badge" id="cnt">0</span></h2><div class="tw" id="cart"></div></div>
+    </div>
+
+    <div class="sticky"><div class="card">
+      <h3>Resumen de la venta</h3>
+      <div class="two"><div><label>NIT</label><input id="nit" placeholder="CF" value="CF"></div><div><label>Cliente <small style="font-weight:400">(opcional)</small></label><input id="cliente" placeholder="Consumidor final"></div></div>
+      <label>Descuento</label>
+      <div class="two"><select id="dTipo"><option value="%">%</option><option value="Q">Q</option></select><input id="dVal" type="number" min="0" step="0.01" placeholder="0"></div>
+      <div style="margin-top:12px">
+        <div class="row"><span>Productos</span><span id="tGross"></span></div>
+        <div class="row"><span>Descuento</span><span id="tDesc"></span></div>
+        <div class="row"><span>Subtotal (sin IVA)</span><span id="tSub"></span></div>
+        <div class="row"><span>IVA 12%</span><span id="tIva"></span></div>
+        <div class="row total"><span>Total</span><span id="tTotal"></span></div>
+        <div id="credBox"></div>
+      </div>
+      <label>Método de pago</label>
+      <div class="pay" id="pay"><button class="on" data-m="Efectivo">Efectivo</button><button data-m="Tarjeta">Tarjeta</button><button data-m="Transferencia">Transferencia</button></div>
+      <div id="efec"><label>Efectivo recibido (Q)</label><input id="recibido" type="number" min="0" step="0.01"><div class="change" id="cambio"></div></div>
+      <button class="btn cobrar" id="btnCobrar" onclick="cobrar()">Cobrar y facturar</button>
+      <button class="btn alt" style="width:100%;margin-top:8px" onclick="limpiar()">Cancelar venta</button>
+    </div></div>
+  </div></div>
+
+  <!-- ============ HISTORIAL ============ -->
+  <div id="hist" class="view">
+    <div class="bar"><h2>Historial de facturas</h2><input id="qHist" type="search" placeholder="Buscar por número o cliente"></div>
+    <div class="card tw" id="tHist"></div>
+  </div>
+
+  <!-- ============ DEVOLUCIONES / CAMBIOS ============ -->
+  <div id="dev" class="view">
+    <div class="bar"><h2>Devoluciones y cambios</h2><input id="qDev" type="search" placeholder="Buscar venta por número o cliente"></div>
+    <div class="devgrid">
+      <div class="card"><h3>1. Elige la venta</h3><div class="dlist" id="devList"></div></div>
+      <div class="card"><h3>2. Indica qué se devuelve</h3><div id="devDet"></div></div>
+    </div>
+  </div>
+</main>
+
+<!-- Factura / ticket -->
+<dialog id="dTicket"><div>
+  <div class="ticket" id="ticket"></div>
+  <div class="foot noprint"><button class="btn alt" onclick="dTicket.close()">Cerrar</button><button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button></div>
+</div></dialog>
+
+<!-- Vista previa grande del producto -->
+<dialog id="dSel"><div id="selBody"></div></dialog>
+
+<!-- Configuración -->
+<dialog id="dCfg"><form id="fCfg">
+  <h3>Datos del negocio</h3>
+  <label>Nombre del negocio</label><input name="nombre" required>
+  <div class="two" style="grid-template-columns:1fr 1fr"><div><label>NIT</label><input name="nit"></div><div><label>Teléfono</label><input name="telefono"></div></div>
+  <label>Dirección</label><input name="direccion">
+  <div class="two" style="grid-template-columns:1fr 1fr"><div><label>Serie de factura</label><input name="serie" maxlength="6" required></div><div><label>Cajero / usuario</label><input name="cajero" readonly title="Se toma de tu sesión"></div></div>
+  <label><input type="checkbox" name="incluyeIVA" style="width:auto"> Los precios de venta ya incluyen IVA</label>
+  <label><input type="checkbox" id="oscuro" style="width:auto"> Modo oscuro</label>
+  <label>Logo de la factura <small style="font-weight:400">(se guarda en Google Drive; solo administradores)</small></label>
+  <img id="prevLogo" alt="Logo actual" referrerpolicy="no-referrer"><input type="file" id="fLogo" accept="image/*">
+  <div class="foot"><button type="button" class="btn alt" onclick="dCfg.close()">Cancelar</button><button class="btn">Guardar</button></div>
+</form></dialog>
+
+<div id="toasts" aria-live="polite"></div>
+
+<!-- Librería ligera para escanear con la cámara -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+/* ===================== CONFIGURACIÓN ===================== */
+// URL de tu aplicación web de Apps Script (la misma del inventario). Ver instrucciones al final.
+const API_URL = "https://script.google.com/macros/s/AKfycbwP2UV1vDupOxtQLxCoaGfcHjsNqfFohH_ycO9BtvOxaKQ31kWXCLL_EampiDeomDCB/exec";
+
+/* ===== Sesión (se inicia en index.html) ===== */
+const SES0 = (() => { try { const s = JSON.parse(localStorage.getItem("sesion")); return s && s.expira > Date.now() ? s : null; } catch { return null; } })();
+if (!SES0) location.replace("index.html#expirada");
+const SES = SES0 || {token:"", nombre:"", rol:""};
+let LOGO = ""; // enlace del logo en Google Drive
+function salir(expirada) {
+  try { localStorage.removeItem("sesion"); } catch {}
+  location.replace("index.html" + (expirada === true ? "#expirada" : ""));
+}
+const TASA_IVA = 0.12;
+const CFG_DEF = {nombre:"Papelería Mi Escuela", nit:"1234567-8", direccion:"Jalapa, Guatemala", telefono:"", serie:"A", cajero:"Caja 1", incluyeIVA:true};
+
+/* localStorage solo para configuración y último número emitido */
+const ls = {get:k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
+let cfg = {...CFG_DEF, ...(ls.get("pos_cfg") || {})};
+cfg.cajero = SES.nombre || cfg.cajero; // el cajero es el usuario de la sesión
+
+/* ===================== UTILIDADES ===================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const Q = n => "Q" + Number(n || 0).toLocaleString("es-GT", {minimumFractionDigits:2, maximumFractionDigits:2});
+const fechaTxt = f => { const d = new Date(f); return isNaN(d) ? "" : d.toLocaleString("es-GT", {dateStyle:"short", timeStyle:"short"}); };
+function toast(m, t = "ok") { const e = document.createElement("div"); e.className = "toast " + t; e.textContent = m; $("#toasts").append(e); setTimeout(() => e.remove(), 3500); }
+function beep() { try { const a = new AudioContext(), o = a.createOscillator(); o.frequency.value = 900; o.connect(a.destination); o.start(); o.stop(a.currentTime + .08); } catch {} }
+
+let productos = [], facturas = [], devoluciones = [], cart = [], metodo = "Efectivo", enviando = false;
+let credito = {monto:0, ref:""}, devSel = null, devQty = {}; // crédito = reembolso de una devolución aplicado a la nueva venta
+
+/* ===================== COMUNICACIÓN CON GOOGLE SHEETS ===================== */
+async function api(action, data) {
+  if (!API_URL || API_URL.startsWith("PEGA_AQUI")) throw new Error("Falta configurar API_URL. Revisa las instrucciones al final del archivo.");
+  const r = data
+    ? await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({action, data, token:SES.token})})
+    : await fetch(API_URL + "?action=" + action + "&token=" + encodeURIComponent(SES.token));
+  if (!r.ok) throw new Error("El servidor respondió con el error " + r.status);
+  const j = await r.json();
+  if (j.error === "SESION_EXPIRADA") return salir(true);
+  if (!j.ok) throw new Error(j.error || "Error desconocido");
+  return j;
+}
+const normFactura = f => { let x = {}; try { x = JSON.parse(f.productos || "{}"); } catch {}
+  return {numero:f.numero_factura, fecha:f.fecha, cliente:f.cliente, nit:x.nit || "CF", items:x.items || [], descuento:x.descuento || {monto:0}, subtotal:+f.subtotal, iva:+f.iva, total:+f.total, metodo:f.metodo_pago, pago:x.pago, cambio:x.cambio, credito:x.credito || 0, usuario:f.usuario}; };
+
+async function cargar() {
+  try {
+    const j = await api("getPOS");
+    productos = j.productos.filter(p => String(p.activo).toLowerCase() !== "no").map(p => ({...p, codigo:String(p.codigo), precio_venta:+p.precio_venta, stock_actual:+p.stock_actual}));
+    facturas = (j.facturas || []).map(normFactura);
+    devoluciones = (j.devoluciones || []).map(d => { let it = []; try { it = JSON.parse(d.items || "[]"); } catch {} return {...d, numero_factura:String(d.numero_factura), items:it, monto:+d.monto}; });
+    LOGO = (j.config || {}).logo || "";
+    $("#banner").style.display = "none";
+    renderHist(); renderCatalogo(); renderDev();
+    // Si el stock cambió, ajusta el carrito
+    cart = cart.filter(i => productos.find(p => p.codigo === i.codigo)).map(i => ({...i, stock:productos.find(p => p.codigo === i.codigo).stock_actual}));
+    renderCart();
+  } catch (e) {
+    $("#bannerMsg").textContent = e.message + (e instanceof TypeError ? " (Sin conexión o URL incorrecta; verifica que el script esté desplegado para «Cualquier persona».)" : "");
+    $("#banner").style.display = "block";
+  }
+}
+
+/* ===================== BÚSQUEDA Y ESCÁNER ===================== */
+const exacto = c => productos.find(p => p.codigo.toLowerCase() === c.trim().toLowerCase());
+const buscar = q => { q = q.trim().toLowerCase(); return q ? productos.filter(p => (p.codigo + " " + p.nombre + " " + (p.marca || "")).toLowerCase().includes(q)).slice(0, 8) : []; };
+
+$("#scan").addEventListener("input", e => {
+  const m = buscar(e.target.value);
+  $("#scan").classList.remove("bad");
+  $("#sugg").style.display = m.length ? "block" : "none";
+  $("#sugg").innerHTML = m.map(p => `<div data-c="${esc(p.codigo)}"><span><b>${esc(p.nombre)}</b><br><small>${esc(p.codigo)} · stock ${p.stock_actual}</small></span><b>${Q(p.precio_venta)}</b></div>`).join("");
+});
+// Los lectores USB "escriben" el código y envían Enter
+$("#scan").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  const v = e.target.value.trim(); if (!v) return;
+  const p = exacto(v) || (buscar(v).length === 1 ? buscar(v)[0] : null);
+  if (p) agregar(p.codigo); else noEncontrado(v);
+});
+function noEncontrado(c) { toast(`Producto no encontrado: ${c}`, "error"); $("#scan").classList.add("bad"); beep(); setTimeout(() => $("#scan").select(), 0); }
+
+function agregar(codigo, n = 1) {
+  const p = exacto(codigo); if (!p) return noEncontrado(codigo);
+  const it = cart.find(i => i.codigo === p.codigo);
+  if (p.stock_actual <= 0) toast(`«${p.nombre}» está agotado.`, "error");
+  else if ((it ? it.cantidad : 0) + n > p.stock_actual) toast(`Solo hay ${p.stock_actual} unidades de «${p.nombre}» (en el carrito ya tienes ${it ? it.cantidad : 0}).`, "error");
+  else { it ? it.cantidad += n : cart.push({codigo:p.codigo, nombre:p.nombre, precio:p.precio_venta, cantidad:n, stock:p.stock_actual, imagen:p.imagen}); beep(); }
+  $("#scan").value = ""; $("#sugg").style.display = "none"; $("#scan").classList.remove("bad");
+  renderCart(); $("#scan").focus();
+}
+
+/* ----- Cámara (html5-qrcode) ----- */
+let qr = null, ultimo = "", ultimoT = 0;
+async function camara(on) {
+  const box = $("#readerBox");
+  if (!on) { if (qr) { try { await qr.stop(); } catch {} qr = null; } box.style.display = "none"; return; }
+  if (typeof Html5Qrcode === "undefined") return toast("No se cargó la librería del escáner. Revisa tu conexión.", "error");
+  box.style.display = "block"; qr = new Html5Qrcode("reader");
+  try {
+    await qr.start({facingMode:"environment"}, {fps:10, qrbox:{width:260, height:140}}, txt => {
+      const t = Date.now(); if (txt === ultimo && t - ultimoT < 2000) return; // evita lecturas repetidas
+      ultimo = txt; ultimoT = t; agregar(txt);
+    }, () => {});
+  } catch { box.style.display = "none"; qr = null; toast("No se pudo abrir la cámara. Usa HTTPS y permite el acceso.", "error"); }
+}
+
+/* ===================== CARRITO Y TOTALES ===================== */
+function totales() {
+  const gross = r2(cart.reduce((s, i) => s + i.precio * i.cantidad, 0));
+  const v = Math.max(+$("#dVal").value || 0, 0), pct = $("#dTipo").value === "%";
+  const desc = r2(pct ? gross * Math.min(v, 100) / 100 : Math.min(v, gross));
+  const neto = r2(gross - desc); let sub, iva, total;
+  if (cfg.incluyeIVA) { total = neto; iva = r2(total * TASA_IVA / (1 + TASA_IVA)); sub = r2(total - iva); }
+  else { sub = neto; iva = r2(sub * TASA_IVA); total = r2(sub + iva); }
+  return {gross, desc, sub, iva, total, aPagar:r2(Math.max(0, total - credito.monto)), sobrante:r2(Math.max(0, credito.monto - total))};
+}
+function renderCart() {
+  $("#cnt").textContent = cart.reduce((s, i) => s + i.cantidad, 0);
+  $("#cart").innerHTML = cart.length ? `<table><thead><tr><th>Producto</th><th class="n">Precio</th><th>Cantidad</th><th class="n">Importe</th><th></th></tr></thead><tbody>` +
+    cart.map((i, k) => `<tr><td><div class="ci">${thumb(i, "cth")}<span>${esc(i.nombre)}<br><small style="color:var(--muted)">${esc(i.codigo)}</small></span></div></td><td class="n">${Q(i.precio)}</td>
+      <td><span class="qty"><button onclick="cant(${k},${i.cantidad - 1})">−</button><input type="number" min="1" max="${i.stock}" value="${i.cantidad}" onchange="cant(${k},+this.value)"><button onclick="cant(${k},${i.cantidad + 1})">+</button></span></td>
+      <td class="n"><b>${Q(i.precio * i.cantidad)}</b></td><td><button class="x" title="Quitar" onclick="cant(${k},0)">✕</button></td></tr>`).join("") + "</tbody></table>"
+    : `<div class="empty">El carrito está vacío. Escanea un producto para empezar.</div>`;
+  const t = totales();
+  $("#tGross").textContent = Q(t.gross); $("#tDesc").textContent = "− " + Q(t.desc); $("#tSub").textContent = Q(t.sub); $("#tIva").textContent = Q(t.iva); $("#tTotal").textContent = Q(t.total);
+  $("#credBox").innerHTML = credito.monto > 0 ? `<div class="row cred"><span>Crédito devolución ${esc(credito.ref)} <button class="x" title="Quitar crédito" onclick="quitarCredito()">✕</button></span><span>− ${Q(Math.min(credito.monto, t.total))}</span></div>
+    <div class="row total"><span>A pagar</span><span>${Q(t.aPagar)}</span></div>${t.sobrante > 0 ? `<div class="change short">Saldo a devolver al cliente: ${Q(t.sobrante)}</div>` : ""}` : "";
+  calcCambio();
+}
+function cant(k, n) {
+  const i = cart[k]; n = Math.floor(n);
+  if (n <= 0) cart.splice(k, 1);
+  else if (n > i.stock) { toast(`Solo hay ${i.stock} unidades disponibles.`, "error"); i.cantidad = i.stock; }
+  else i.cantidad = n;
+  renderCart();
+}
+function calcCambio() {
+  const t = totales().aPagar, r = +$("#recibido").value || 0, c = $("#cambio");
+  c.className = "change" + (r < t ? " short" : "");
+  c.innerHTML = r < t ? `<span>Falta</span><span>${Q(t - r)}</span>` : `<span>Cambio</span><span>${Q(r - t)}</span>`;
+}
+["dTipo","dVal","recibido"].forEach(id => $("#" + id).addEventListener("input", () => { renderCart(); }));
+$("#pay").onclick = e => { const m = e.target.dataset.m; if (!m) return; metodo = m;
+  document.querySelectorAll("#pay button").forEach(b => b.classList.toggle("on", b === e.target));
+  $("#efec").style.display = m === "Efectivo" ? "" : "none"; };
+function limpiar() { cart = []; ["cliente","dVal","recibido"].forEach(i => $("#" + i).value = ""); $("#nit").value = "CF"; renderCart(); $("#scan").focus(); }
+
+/* ===================== COBRO Y FACTURA ===================== */
+async function cobrar() {
+  if (enviando) return;
+  if (!cart.length) return toast("Agrega al menos un producto.", "error");
+  const t = totales(), recibido = +$("#recibido").value || 0;
+  if (t.total <= 0) return toast("El total debe ser mayor a cero.", "error");
+  if (metodo === "Efectivo" && recibido < t.aPagar) return toast("El efectivo recibido es menor al total.", "error");
+  const nit = $("#nit").value.trim() || "CF", cliente = $("#cliente").value.trim() || "Consumidor final";
+  const desc = {tipo:$("#dTipo").value, valor:+$("#dVal").value || 0, monto:t.desc};
+  const items = cart.map(i => ({codigo:i.codigo, nombre:i.nombre, cantidad:i.cantidad, precio:i.precio}));
+  const pago = metodo === "Efectivo" ? recibido : t.aPagar, cambio = metodo === "Efectivo" ? r2(recibido - t.aPagar) : 0;
+  const cred = {credito:r2(Math.min(credito.monto, t.total)), ref_dev:credito.ref};
+  enviando = true; $("#btnCobrar").disabled = true; $("#btnCobrar").textContent = "Procesando…";
+  try {
+    const j = await api("addInvoice", {cliente, nit, items, descuento:desc, metodo_pago:metodo, pago, cambio, subtotal:t.sub, iva:t.iva, total:t.total, usuario:cfg.cajero, serie:cfg.serie, ...cred});
+    const f = {numero:j.resultado.numero, fecha:j.resultado.fecha, cliente, nit, items, descuento:desc, subtotal:t.sub, iva:t.iva, total:t.total, metodo, pago, cambio, credito:cred.credito, usuario:cfg.cajero};
+    ls.set("pos_ultimo", f.numero);
+    toast("Venta registrada: " + f.numero);
+    credito = {monto:0, ref:""}; limpiar(); mostrarTicket(f); cargar(); // recarga stock y historial
+  } catch (e) { toast(e.message, "error"); }
+  finally { enviando = false; $("#btnCobrar").disabled = false; $("#btnCobrar").textContent = "Cobrar y facturar"; }
+}
+
+function mostrarTicket(f) {
+  $("#ticket").innerHTML = `
+    ${logoTicket()}<h3>${esc(cfg.nombre)}</h3>
+    <div class="c">NIT: ${esc(cfg.nit)}<br>${esc(cfg.direccion)}${cfg.telefono ? "<br>Tel: " + esc(cfg.telefono) : ""}</div><hr>
+    <div class="r"><span>Factura:</span><b>${esc(f.numero)}</b></div>
+    <div class="r"><span>Fecha:</span><span>${fechaTxt(f.fecha)}</span></div>
+    <div>Cliente: ${esc(f.cliente)}<br>NIT: ${esc(f.nit)}</div><hr>
+    <table style="width:100%"><thead><tr><th>Cant</th><th>Descripción</th><th class="n">Importe</th></tr></thead><tbody>
+    ${f.items.map(i => `<tr><td>${i.cantidad}</td><td>${esc(i.nombre)}<br>&nbsp;&nbsp;@ ${Q(i.precio)}</td><td class="n">${Q(i.precio * i.cantidad)}</td></tr>`).join("")}</tbody></table><hr>
+    ${f.descuento && f.descuento.monto ? `<div class="r"><span>Descuento${f.descuento.tipo === "%" ? " (" + f.descuento.valor + "%)" : ""}</span><span>− ${Q(f.descuento.monto)}</span></div>` : ""}
+    <div class="r"><span>Subtotal</span><span>${Q(f.subtotal)}</span></div>
+    <div class="r"><span>IVA 12%</span><span>${Q(f.iva)}</span></div>
+    <div class="r"><b>TOTAL</b><b>${Q(f.total)}</b></div>
+    ${f.credito ? `<div class="r"><span>Crédito devolución</span><span>− ${Q(f.credito)}</span></div><div class="r"><b>A PAGAR</b><b>${Q(Math.max(0, f.total - f.credito))}</b></div>` : ""}<hr>
+    <div class="r"><span>Pago:</span><span>${esc(f.metodo)}</span></div>
+    ${f.metodo === "Efectivo" ? `<div class="r"><span>Recibido</span><span>${Q(f.pago)}</span></div><div class="r"><span>Cambio</span><span>${Q(f.cambio)}</span></div>` : ""}
+    <div class="r"><span>Atendió:</span><span>${esc(f.usuario)}</span></div><hr>
+    <div class="c">¡Gracias por su compra!<br><small>Comprobante de control interno</small></div>`;
+  dTicket.showModal();
+}
+
+/* ===================== HISTORIAL ===================== */
+function renderHist() {
+  const q = $("#qHist").value.toLowerCase();
+  const l = facturas.filter(f => (f.numero + " " + f.cliente).toLowerCase().includes(q));
+  $("#tHist").innerHTML = l.length ? `<table><thead><tr><th>Número</th><th>Fecha</th><th>Cliente</th><th>Pago</th><th class="n">Total</th><th></th></tr></thead><tbody>` +
+    l.map(f => `<tr><td><b>${esc(f.numero)}</b></td><td>${fechaTxt(f.fecha)}</td><td>${esc(f.cliente)}</td><td>${esc(f.metodo)}</td><td class="n">${Q(f.total)}</td><td class="n"><button class="btn alt sm" onclick="verFactura('${esc(f.numero)}')">Ver / Imprimir</button></td></tr>`).join("") + "</tbody></table>"
+    : `<div class="empty">Aún no hay facturas registradas.</div>`;
+}
+const verFactura = n => mostrarTicket(facturas.find(f => f.numero === n));
+$("#qHist").addEventListener("input", renderHist);
+
+/* ===================== CONFIGURACIÓN ===================== */
+function abrirConfig() { const f = $("#fCfg"); for (const k in cfg) if (f.elements[k]) k === "incluyeIVA" ? f.elements[k].checked = cfg[k] : f.elements[k].value = cfg[k]; $("#oscuro").checked = document.documentElement.dataset.tema === "oscuro"; $("#prevLogo").src = LOGO; $("#prevLogo").style.display = LOGO ? "block" : "none"; dCfg.showModal(); }
+$("#fCfg").addEventListener("submit", e => {
+  e.preventDefault(); const f = e.target;
+  cfg = {nombre:f.nombre.value.trim(), nit:f.nit.value.trim(), telefono:f.telefono.value.trim(), direccion:f.direccion.value.trim(), serie:f.serie.value.trim().toUpperCase(), cajero:f.cajero.value.trim(), incluyeIVA:f.incluyeIVA.checked};
+  ls.set("pos_cfg", cfg); dCfg.close(); renderCart(); toast("Configuración guardada");
+});
+
+/* ===================== IMÁGENES, CATÁLOGO Y VISTA PREVIA ===================== */
+// Miniatura / imagen grande desde Google Drive (https://lh3.googleusercontent.com/d/ID)
+function thumb(p, cls = "tth") {
+  return p && p.imagen ? `<img class="${cls}" loading="lazy" referrerpolicy="no-referrer" src="${esc(p.imagen)}" alt="" onerror="this.style.visibility='hidden'">` : `<div class="${cls}"></div>`;
+}
+function renderCatalogo() {
+  const c = $("#catCat"), cats = [...new Set(productos.map(p => p.categoria))].sort();
+  if (c.options.length !== cats.length + 1) { const v = c.value; c.innerHTML = '<option value="">Todas las categorías</option>' + cats.map(x => `<option>${esc(x)}</option>`).join(""); c.value = v; }
+  const l = productos.filter(p => !c.value || p.categoria === c.value);
+  $("#catalogo").innerHTML = l.length ? l.map(p => `<button class="tile ${p.stock_actual <= 0 ? "out" : ""}" data-c="${esc(p.codigo)}">${thumb(p)}<b>${esc(p.nombre)}</b><span>${Q(p.precio_venta)}</span><small>${p.stock_actual <= 0 ? "Agotado" : "Stock: " + p.stock_actual}</small></button>`).join("") : '<div class="empty">No hay productos para mostrar.</div>';
+}
+$("#catCat").addEventListener("change", renderCatalogo);
+$("#catalogo").onclick = $("#sugg").onclick = e => { const b = e.target.closest("[data-c]"); if (b) verProducto(b.dataset.c); };
+
+let sel = null, selQty = 1;
+const enCarrito = c => (cart.find(i => i.codigo === c) || {cantidad:0}).cantidad;
+function verProducto(codigo) {
+  sel = exacto(codigo); if (!sel) return noEncontrado(codigo);
+  selQty = 1; $("#sugg").style.display = "none"; renderSel(); dSel.showModal();
+}
+function renderSel() {
+  const p = sel, disp = p.stock_actual - enCarrito(p.codigo); selQty = Math.max(1, Math.min(selQty, disp || 1));
+  $("#selBody").innerHTML = `<div class="selwrap">${thumb(p, "big")}
+    <div><h3 style="margin:0 0 2px">${esc(p.nombre)}</h3><small style="color:var(--muted)">${esc(p.codigo)} · ${esc(p.categoria)}${p.marca ? " · " + esc(p.marca) : ""}</small>
+    <div class="price">${Q(p.precio_venta)}</div>
+    <div class="stk ${disp <= p.stock_minimo ? "low" : ""}">Stock disponible: ${p.stock_actual}${enCarrito(p.codigo) ? ` (${enCarrito(p.codigo)} en el carrito)` : ""}</div>
+    <div class="qbig"><button onclick="selDelta(-1)" aria-label="Restar">−</button><b>${selQty}</b><button onclick="selDelta(1)" aria-label="Sumar">+</button></div>
+    <div class="row"><span>Subtotal</span><b>${Q(p.precio_venta * selQty)}</b></div></div></div>
+    <div class="foot"><button class="btn alt" onclick="dSel.close()">Cancelar</button><button class="btn green" ${disp <= 0 ? "disabled" : ""} onclick="selAgregar()">${disp <= 0 ? "Sin stock disponible" : "Agregar al carrito"}</button></div>`;
+}
+function selDelta(d) {
+  const disp = sel.stock_actual - enCarrito(sel.codigo);
+  if (selQty + d > disp) toast(`Solo hay ${disp} unidades disponibles.`, "error"); else selQty = Math.max(1, selQty + d);
+  renderSel();
+}
+function selAgregar() { const antes = enCarrito(sel.codigo); agregar(sel.codigo, selQty); if (enCarrito(sel.codigo) > antes) dSel.close(); }
+
+/* ===================== DEVOLUCIONES / CAMBIOS ===================== */
+const quitarCredito = () => { credito = {monto:0, ref:""}; renderCart(); };
+function devueltas(num) { const m = {}; devoluciones.filter(d => d.numero_factura === num).forEach(d => d.items.forEach(i => m[i.codigo] = (m[i.codigo] || 0) + i.cantidad)); return m; }
+const devMax = (f, c) => { const i = f.items.find(x => x.codigo === c); return i.cantidad - (devueltas(f.numero)[c] || 0); };
+const devFactura = () => facturas.find(f => f.numero === devSel);
+function devMonto(f) {
+  const bruto = f.items.reduce((s, i) => s + i.precio * i.cantidad, 0), ratio = bruto > 0 ? ((f.descuento && f.descuento.monto) || 0) / bruto : 0;
+  return r2(f.items.reduce((s, i) => s + i.precio * (devQty[i.codigo] || 0), 0) * (1 - ratio));
+}
+function renderDev() {
+  const q = $("#qDev").value.toLowerCase();
+  const l = facturas.filter(f => (f.numero + " " + f.cliente).toLowerCase().includes(q)).slice(0, 40);
+  $("#devList").innerHTML = l.length ? l.map(f => `<div class="drow ${devSel === f.numero ? "on" : ""}" data-n="${esc(f.numero)}"><span><b>${esc(f.numero)}</b> · ${esc(f.cliente)}<br><small>${fechaTxt(f.fecha)}</small></span><b>${Q(f.total)}</b></div>`).join("") : '<div class="empty">No hay ventas que coincidan.</div>';
+  const f = devFactura();
+  if (!f) { $("#devDet").innerHTML = '<div class="empty">Selecciona una venta de la lista.</div>'; return; }
+  const dv = devueltas(f.numero);
+  $("#devDet").innerHTML = `<p style="margin:0 0 8px"><b>${esc(f.numero)}</b> · ${esc(f.cliente)} · ${fechaTxt(f.fecha)}</p><div class="tw"><table><thead><tr><th>Producto</th><th class="n">Vendidas</th><th class="n">Ya devueltas</th><th>A devolver</th></tr></thead><tbody>` +
+    f.items.map(i => { const max = devMax(f, i.codigo), v = devQty[i.codigo] = Math.min(devQty[i.codigo] || 0, max);
+      return `<tr><td><div class="ci">${thumb(productos.find(p => p.codigo === i.codigo), "cth")}<span>${esc(i.nombre)}<br><small style="color:var(--muted)">${Q(i.precio)} c/u</small></span></div></td><td class="n">${i.cantidad}</td><td class="n">${dv[i.codigo] || 0}</td>
+      <td>${max > 0 ? `<span class="qty"><button data-d="${esc(i.codigo)}" data-s="-1">−</button><b style="min-width:26px;text-align:center">${v}</b><button data-d="${esc(i.codigo)}" data-s="1">+</button></span>` : "<small>Totalmente devuelto</small>"}</td></tr>`; }).join("") +
+    `</tbody></table></div>
+    <label>Motivo</label><select id="devMotivo"><option>Producto defectuoso</option><option>Error en la venta</option><option>Cambio de producto</option><option>Cliente no conforme</option></select>
+    <div class="row total"><span>Reembolso</span><span>${Q(devMonto(f))}</span></div>
+    <div class="foot" style="justify-content:flex-start">
+      <button class="btn warn" onclick="procesarDev('solo')">Procesar devolución</button>
+      <button class="btn" onclick="procesarDev('rehacer')">Devolver y rehacer venta</button>
+      <button class="btn green" onclick="procesarDev('cambio')">Devolver y cambiar por otro producto</button></div>`;
+}
+$("#qDev").addEventListener("input", renderDev);
+$("#devList").onclick = e => { const r = e.target.closest("[data-n]"); if (r) { devSel = r.dataset.n; devQty = {}; renderDev(); } };
+$("#devDet").onclick = e => { const b = e.target.closest("[data-d]"); if (!b) return; const f = devFactura(), c = b.dataset.d;
+  devQty[c] = Math.max(0, Math.min((devQty[c] || 0) + +b.dataset.s, devMax(f, c))); renderDev(); };
+
+/* modo: "solo" = solo reembolso · "rehacer" = recarga los mismos productos en el carrito · "cambio" = carrito vacío para elegir otro producto */
+async function procesarDev(modo) {
+  if (enviando) return;
+  const f = devFactura(), items = Object.entries(devQty).filter(([, q]) => q > 0).map(([codigo, cantidad]) => ({codigo, cantidad}));
+  if (!items.length) return toast("Indica cuántas unidades se devuelven.", "error");
+  enviando = true;
+  try {
+    const j = await api("addReturn", {numero_factura:f.numero, items, motivo:$("#devMotivo").value, usuario:cfg.cajero}), r = j.resultado;
+    toast(`Devolución ${r.numero} registrada. Reembolso: ${Q(r.monto)}`);
+    const lineas = items.map(it => ({...it, nombre:f.items.find(x => x.codigo === it.codigo).nombre, precio:f.items.find(x => x.codigo === it.codigo).precio}));
+    devQty = {}; await cargar(); // el stock ya subió: refresca productos
+    if (modo === "solo") { ticketDev(r, f, lineas); }
+    else {
+      credito = {monto:r.monto, ref:r.numero};
+      if (modo === "rehacer") { cart = []; lineas.forEach(l => agregar(l.codigo, l.cantidad)); $("#cliente").value = f.cliente === "Consumidor final" ? "" : f.cliente; $("#nit").value = f.nit || "CF"; }
+      else toast("Elige el producto de cambio. Se aplicará el crédito de " + Q(r.monto) + ".");
+      renderCart(); document.querySelector('#tabs [data-v="venta"]').click();
+    }
+  } catch (e) { toast(e.message, "error"); }
+  finally { enviando = false; }
+}
+function ticketDev(r, f, lineas) {
+  $("#ticket").innerHTML = `${logoTicket()}<h3>${esc(cfg.nombre)}</h3><div class="c">NIT: ${esc(cfg.nit)}<br>${esc(cfg.direccion)}</div><hr>
+    <div class="c"><b>COMPROBANTE DE DEVOLUCIÓN</b></div>
+    <div class="r"><span>No.:</span><b>${esc(r.numero)}</b></div><div class="r"><span>Factura:</span><span>${esc(f.numero)}</span></div><div class="r"><span>Fecha:</span><span>${fechaTxt(r.fecha)}</span></div><hr>
+    <table style="width:100%">${lineas.map(l => `<tr><td>${l.cantidad}</td><td>${esc(l.nombre)}</td><td class="n">${Q(l.precio * l.cantidad)}</td></tr>`).join("")}</table><hr>
+    <div class="r"><b>REEMBOLSO</b><b>${Q(r.monto)}</b></div><div class="r"><span>Atendió:</span><span>${esc(cfg.cajero)}</span></div>`;
+  dTicket.showModal();
+}
+
+/* ===================== LOGO (Google Drive) Y MODO OSCURO ===================== */
+$("#usr").textContent = SES.nombre;
+// Logo centrado al inicio del ticket / comprobante
+const logoTicket = () => LOGO ? `<div class="c"><img src="${esc(LOGO)}" alt="" referrerpolicy="no-referrer" style="max-width:60%;max-height:70px;margin-bottom:4px"></div>` : "";
+function logoPng(archivo, max = 400) { // reduce el logo a 400 px conservando transparencia
+  return new Promise((ok, fail) => {
+    const img = new Image(), u = URL.createObjectURL(archivo);
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL("image/png")); };
+    img.onerror = () => fail(new Error("No se pudo leer la imagen.")); img.src = u;
+  });
+}
+$("#fLogo").addEventListener("change", async e => {
+  const a = e.target.files[0]; if (!a) return;
+  if (!a.type.startsWith("image/")) return toast("El logo debe ser una imagen.", "error");
+  try { const d = await logoPng(a), j = await api("saveLogo", {imagen_base64:d.split(",")[1], imagen_tipo:"image/png", imagen_nombre:"logo.png"});
+    LOGO = j.resultado.logo; $("#prevLogo").src = LOGO; $("#prevLogo").style.display = "block"; toast("Logo guardado en Google Drive"); }
+  catch (er) { toast(er.message, "error"); } finally { e.target.value = ""; }
+});
+$("#oscuro").onchange = e => { const t = e.target.checked ? "oscuro" : "claro"; document.documentElement.dataset.tema = t; try { localStorage.setItem("tema", t); } catch {} };
+
+/* ===================== NAVEGACIÓN Y ENFOQUE ===================== */
+$("#tabs").onclick = e => { const v = e.target.dataset.v; if (!v) return;
+  document.querySelectorAll(".view,#tabs button").forEach(x => x.classList.remove("on"));
+  $("#" + v).classList.add("on"); e.target.classList.add("on"); if (v === "venta") $("#scan").focus(); };
+// El campo de escaneo recupera el foco automáticamente (lector USB)
+document.addEventListener("click", e => {
+  if (!e.target.closest("input,select,textarea,button,dialog,#sugg") && $("#venta").classList.contains("on")) $("#scan").focus();
+});
+document.addEventListener("keydown", e => { if (e.key === "F2") { e.preventDefault(); $("#scan").focus(); } });
+
+$("#efec").style.display = ""; renderCart(); cargar();
+</script>
+
+<!--
+=====================================================================
+ INSTRUCCIONES (POS + Google Sheets + Apps Script)
+=====================================================================
+ 1. AGREGAR LAS FUNCIONES NUEVAS AL APPS SCRIPT
+    - Abre tu hoja del inventario > Extensiones > Apps Script.
+    - Crea un archivo nuevo (+ > Script) llamado "Facturacion" y pega el contenido de "Facturacion.gs".
+    - En Code.gs BORRA las funciones doGet y doPost originales (las nuevas versiones de
+      Facturacion.gs las reemplazan e incluyen también las acciones del inventario).
+    - Ejecuta la función "configurarFacturas" una vez: crea la hoja "Facturas" con los encabezados
+      id, numero_factura, fecha, cliente, subtotal, iva, total, metodo_pago, productos, usuario.
+      Autoriza los permisos si Google los pide.
+    - Implementar > Administrar implementaciones > (lápiz) Editar > Versión: "Nueva versión" > Implementar.
+      Así conservas la MISMA URL que ya usa el inventario.
+
+ 2. CONECTAR LA URL
+    - Copia la URL de la aplicación web (termina en /exec). Es la misma del sistema de inventario.
+    - Pégala en la constante API_URL de este archivo (sección <script>, arriba).
+    - Abre el POS > Configuración y ajusta nombre, NIT, dirección, serie y cajero.
+      (Se guardan solo en este navegador.)
+
+ 3. HABILITAR EL ESCANEO POR CÁMARA
+    - La cámara solo funciona en páginas HTTPS (o en localhost). Sube el archivo a un hosting
+      estático con HTTPS (GitHub Pages, Netlify, Cloudflare Pages, etc.). Abrirlo como archivo
+      local (file://) en el celular normalmente NO permite la cámara.
+    - La librería html5-qrcode se carga desde cdnjs.cloudflare.com (necesita internet).
+    - Pulsa "Cámara" y acepta el permiso del navegador. Apunta al código de barras: el producto se
+      agrega solo; la cámara sigue activa para escanear más productos.
+    - Lector USB: no requiere configuración. El campo de búsqueda siempre recupera el foco; el
+      lector "escribe" el código y envía Enter. El código escaneado debe coincidir con el campo
+      "codigo" (SKU) de la hoja Productos.
+
+ NOTAS
+    - Al vender: se valida el stock, se descuenta y se registra una "Salida" (motivo "Venta A-000001")
+      en Movimientos, y se guarda la factura en Facturas.
+    - Los precios de venta se tratan como precios con IVA incluido (lo habitual al público). Puedes
+      cambiarlo en Configuración; el IVA es 12%.
+    - El número correlativo lo asigna el servidor (evita duplicados entre cajas); no borres filas
+      de la hoja Facturas.
+    - Este documento es un comprobante de control interno. Para facturas con validez fiscal en
+      Guatemala (FEL) debes certificar los DTE con un certificador autorizado por la SAT.
+=====================================================================
+-->
+<!--
+=====================================================================
+ ACTUALIZACIÓN: IMÁGENES, VISTA PREVIA Y DEVOLUCIONES
+=====================================================================
+ 1. Pega el nuevo Code.gs en Apps Script (reemplaza todo) y ejecuta "configurarHojas":
+    crea la hoja "Devoluciones" (id, numero_devolucion, fecha, numero_factura, cliente, monto,
+    items, motivo, usuario). Luego Implementar > Administrar implementaciones > Editar >
+    Nueva versión > Implementar (misma URL /exec).
+ 2. Usa la misma API_URL que en el inventario. El catálogo lee la columna "imagen" de Productos.
+ 3. Devoluciones: pestaña "Devoluciones" > elige la venta > indica unidades > "Procesar devolución"
+    (solo reembolso), "Devolver y rehacer venta" (recarga los productos en el carrito) o
+    "Devolver y cambiar por otro producto" (aplica el reembolso como crédito en la nueva venta;
+    se cobra solo la diferencia). El stock se recupera en Productos y queda en Movimientos
+    como "Entrada · Devolución DEV-000001 (A-000001)".
+=====================================================================
+-->
+<!--
+=====================================================================
+ ACTUALIZACIÓN: LOGIN, LOGO EN LA FACTURA Y MODO OSCURO
+=====================================================================
+ - Esta página exige iniciar sesión en index.html (administradores y cajeros).
+ - El cajero de cada factura es el usuario que inició sesión.
+ - Configuración > Logo: se guarda en Google Drive y sale centrado arriba de cada factura
+   y comprobante de devolución (solo los administradores pueden cambiarlo).
+ - Configuración > Modo oscuro (se comparte con las otras páginas).
+=====================================================================
+-->
+</body>
+</html>

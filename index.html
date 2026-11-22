@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papelería · Inicio</title>
+<script>try{document.documentElement.dataset.tema=localStorage.getItem("tema")||"claro"}catch(e){}</script>
+<style>
+:root{--ink:#1b2a41;--muted:#5d6b82;--bg:#eef3fb;--card:#fff;--line:#d7e0ef;--blue:#1d4ed8;--green:#16a34a;--hl:#ffd84d;--red:#c2410c}
+html[data-tema=oscuro]{--ink:#e6edf7;--muted:#9db0cb;--bg:#0e1522;--card:#172133;--line:#2b3b55;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+.top{display:flex;justify-content:flex-end;gap:8px;align-items:center;padding:12px 18px;font-size:14px}
+.top button{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:7px 12px;border-radius:8px;font:600 13px inherit;cursor:pointer}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+.logo{max-height:120px;max-width:70vw;margin-bottom:14px;display:none;object-fit:contain}
+h1{font-size:30px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 24px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;width:min(400px,94vw);text-align:left;box-shadow:0 10px 40px #0001}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+input{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btn{width:100%;margin-top:18px;background:var(--blue);color:#fff;border:0;padding:13px;border-radius:10px;font:700 16px inherit;cursor:pointer}
+.btn:disabled{opacity:.6}
+.err{color:var(--red);font-size:14px;min-height:20px;margin:10px 0 0}
+.pw{display:flex;gap:6px}.pw button{width:auto;margin:0;padding:0 12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;width:min(820px,94vw);margin-top:6px}
+.big{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:260px;border-radius:22px;text-decoration:none;color:#fff;font:800 28px system-ui;box-shadow:0 14px 40px #0003;transition:transform .15s}
+.big:hover{transform:translateY(-4px)}
+.big small{font:500 15px system-ui;opacity:.9}
+.big .ic{font-size:64px;line-height:1}
+.inv{background:linear-gradient(135deg,#1d4ed8,#0f2a5c)}
+.pos{background:linear-gradient(135deg,#16a34a,#0f6b32)}
+.big.off{filter:grayscale(1);opacity:.45;pointer-events:none}
+.msg{background:#fff7d6;color:#5c4a00;border-radius:10px;padding:10px 14px;margin-bottom:14px;display:none}
+[hidden]{display:none!important}
+@media(max-width:600px){.menu{grid-template-columns:1fr}.big{min-height:170px}}
+@media(prefers-reduced-motion:reduce){.big{transition:none}}
+</style>
+</head>
+<body>
+<div class="top"><span id="quien"></span><button id="btnTema" type="button">Modo oscuro</button><button id="btnSalir" type="button" hidden>Cerrar sesión</button></div>
+
+<!-- ===== INICIO DE SESIÓN ===== -->
+<div class="center" id="vLogin" hidden>
+  <img class="logo" alt="Logo" referrerpolicy="no-referrer">
+  <h1>Libreria</h1><p class="sub">Inicia sesión para continuar</p>
+  <form class="box" id="fLogin" novalidate>
+    <div class="msg" id="msg">Tu sesión expiró. Vuelve a iniciar sesión.</div>
+    <label for="u">Usuario</label><input id="u" autocomplete="username" autocapitalize="none" required>
+    <label for="p">Contraseña</label>
+    <div class="pw"><input id="p" type="password" autocomplete="current-password" required><button type="button" id="ver" aria-label="Mostrar contraseña">Ver</button></div>
+    <p class="err" id="err" role="alert"></p>
+    <button class="btn" id="btnEntrar">Entrar</button>
+  </form>
+</div>
+
+<!-- ===== MENÚ PRINCIPAL ===== -->
+<div class="center" id="vHome" hidden>
+  <img class="logo" alt="Logo" referrerpolicy="no-referrer">
+  <h1>Hola, <span id="nom"></span></h1><p class="sub">¿Qué quieres hacer hoy?</p>
+  <div class="menu">
+    <a class="big inv" id="aInv" href="inventario-papeleria.html"><span class="ic">📦</span>Inventario<small>Productos, movimientos y reportes</small></a>
+    <a class="big pos" href="pos-papeleria.html"><span class="ic">🧾</span>Punto de venta<small>Ventas, facturas y devoluciones</small></a>
+  </div>
+</div>
+
+<script>
+/* ===== CONFIGURACIÓN: pega aquí la URL de tu aplicación web de Apps Script (termina en /exec) ===== */
+const API_URL = "https://script.google.com/macros/s/AKfycbwP2UV1vDupOxtQLxCoaGfcHjsNqfFohH_ycO9BtvOxaKQ31kWXCLL_EampiDeomDCB/exec";
+
+const $ = s => document.querySelector(s);
+const leerSesion = () => { try { const s = JSON.parse(localStorage.getItem("sesion")); return s && s.expira > Date.now() ? s : null; } catch { return null; } };
+const url = () => { if (!API_URL || API_URL.startsWith("PEGA_AQUI")) throw new Error("Falta configurar API_URL en el código (ver instrucciones al final)."); return API_URL; };
+
+async function post(action, data, token) {
+  const r = await fetch(url(), {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({action, data, token})});
+  if (!r.ok) throw new Error("El servidor respondió con el error " + r.status);
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || "Error desconocido"); return j.resultado;
+}
+function ponerLogo(src) { document.querySelectorAll(".logo").forEach(i => { if (src) { i.src = src; i.style.display = "block"; i.onerror = () => i.style.display = "none"; } }); }
+
+function verLogin() { $("#vHome").hidden = true; $("#vLogin").hidden = false; $("#btnSalir").hidden = true; $("#quien").textContent = ""; $("#u").focus(); }
+function verHome(s) {
+  $("#vLogin").hidden = true; $("#vHome").hidden = false; $("#btnSalir").hidden = false;
+  $("#nom").textContent = s.nombre; $("#quien").textContent = s.rol;
+  $("#aInv").classList.toggle("off", s.rol !== "Administrador"); // los cajeros solo usan el POS
+}
+
+$("#fLogin").addEventListener("submit", async e => {
+  e.preventDefault();
+  const usuario = $("#u").value.trim(), password = $("#p").value;
+  if (!usuario || !password) return $("#err").textContent = "Escribe tu usuario y contraseña.";
+  $("#btnEntrar").disabled = true; $("#btnEntrar").textContent = "Verificando…"; $("#err").textContent = "";
+  try {
+    const s = await post("login", {usuario, password});
+    localStorage.setItem("sesion", JSON.stringify(s));
+    $("#p").value = ""; verHome(s);
+  } catch (er) { $("#err").textContent = er.message + (er instanceof TypeError ? " (sin conexión o URL del script incorrecta)" : ""); }
+  finally { $("#btnEntrar").disabled = false; $("#btnEntrar").textContent = "Entrar"; }
+});
+$("#ver").onclick = () => { const p = $("#p"); p.type = p.type === "password" ? "text" : "password"; $("#ver").textContent = p.type === "password" ? "Ver" : "Ocultar"; };
+$("#btnSalir").onclick = async () => {
+  const s = leerSesion(); localStorage.removeItem("sesion");
+  try { if (s) await post("logout", null, s.token); } catch {}
+  verLogin();
+};
+$("#btnTema").onclick = () => { const t = document.documentElement.dataset.tema === "oscuro" ? "claro" : "oscuro"; document.documentElement.dataset.tema = t; try { localStorage.setItem("tema", t); } catch {} };
+
+(async function init() {
+  if (location.hash === "#expirada") $("#msg").style.display = "block";
+  try { const r = await fetch(url() + "?action=publico"); const j = await r.json(); if (j.ok) ponerLogo(j.logo); } catch {}
+  const s = leerSesion();
+  if (s) { // valida el token en el servidor
+    try {
+      const r = await fetch(url() + "?action=sesion&token=" + encodeURIComponent(s.token)), j = await r.json();
+      if (j.ok) return verHome({...s, nombre:j.nombre, rol:j.rol});
+    } catch {}
+    localStorage.removeItem("sesion");
+  }
+  verLogin();
+})();
+</script>
+
+<!--
+=====================================================================
+ index.html = página principal (inicio de sesión + dos botones grandes)
+ Coloca index.html, inventario-papeleria.html y pos-papeleria.html en la MISMA carpeta/hosting.
+ Pega tu URL de Apps Script en API_URL de los TRES archivos.
+ Usuario inicial: admin / admin123  (cámbiala desde la hoja "Usuarios", ver instrucciones).
+=====================================================================
+-->
+</body>
+</html>

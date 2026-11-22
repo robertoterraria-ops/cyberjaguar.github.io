@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventario · Papelería</title>
+<script>try{document.documentElement.dataset.tema=localStorage.getItem("tema")||"claro"}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== Estilos ===== */
+:root{--ink:#1b2a41;--muted:#5d6b82;--bg:#f3f6fb;--card:#fff;--line:#dde4ef;--hl:#ffd84d;--ok:#0f766e;--warn:#b45309;--bad:#c2410c;--r:10px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0}
+header{background:var(--ink);color:#fff;padding:14px 24px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+header h1{font-size:22px;font-weight:800}
+header h1 mark{background:var(--hl);color:var(--ink);padding:0 8px;border-radius:4px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;color:#c6d1e4;padding:8px 16px;border-radius:8px;font:600 14px inherit;cursor:pointer}
+nav button:hover{color:#fff}
+nav button.on{background:var(--hl);color:var(--ink)}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 60px}
+section{display:none}section.on{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.bar h2{font-size:22px;margin-right:auto}
+input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
+.bar input,.bar select{width:auto;min-width:180px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.btn{background:var(--ink);color:#fff;border:0;padding:9px 16px;border-radius:8px;font:600 14px inherit;cursor:pointer}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:5px 10px;font-size:13px}.btn.red{background:var(--bad)}
+.btn:hover{filter:brightness(1.15)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.kpi b{display:block;font:800 28px "Bricolage Grotesque",sans-serif}
+.kpi span{color:var(--muted);font-size:13px}
+.kpi.main{background:var(--hl);border-color:var(--hl)}
+.kpi.main span{color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.panel h3{font-size:17px;margin-bottom:10px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:13px;background:#f8fafd}
+td.n,th.n{text-align:right}
+td.act{text-align:right}td.act .btn{margin-left:4px}
+.badge{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
+.b-ok{background:#d5f2ee;color:var(--ok)}.b-low{background:#fde9c8;color:var(--warn)}.b-out{background:#fbdccd;color:var(--bad)}
+.b-Entrada{background:#d5f2ee;color:var(--ok)}.b-Salida{background:#fbdccd;color:var(--bad)}.b-Ajuste{background:#e3e8f5;color:var(--ink)}
+.empty{color:var(--muted);padding:18px;text-align:center}
+.thumb{width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#e9eef7;display:block}
+#prevImg{width:96px;height:96px;margin-top:8px}
+dialog{border:0;border-radius:14px;padding:0;width:min(560px,94vw);box-shadow:0 20px 60px #0004}
+dialog::backdrop{background:#1b2a4199}
+dialog form{padding:22px}
+dialog h2{font-size:20px;margin-bottom:14px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fg .full{grid-column:1/-1}
+label{font-size:13px;font-weight:600;display:block;margin-bottom:3px}
+label small{color:var(--muted);font-weight:400}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin:10px 0 0}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+#toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:50}
+.toast{padding:12px 16px;border-radius:8px;color:#fff;font-weight:600;box-shadow:0 6px 20px #0003;animation:in .2s}
+.toast.ok{background:var(--ok)}.toast.error{background:var(--bad)}
+@keyframes in{from{transform:translateY(8px);opacity:0}}
+#banner{display:none;background:#fff;border:2px solid var(--bad);border-radius:var(--r);padding:16px 18px;margin-bottom:18px}
+#banner h3{color:var(--bad);margin-bottom:4px}
+#loading{position:fixed;inset:0;background:#f3f6fbcc;display:none;place-items:center;font:700 18px "Bricolage Grotesque",sans-serif;z-index:40}
+@media(max-width:560px){.fg{grid-template-columns:1fr}header{padding:12px}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}}
+/* --- Barra fija, tablas con scroll, logo, usuario, modo oscuro, hojas impresas --- */
+:root{--hbg:#1b2a41;--thbg:#f8fafd}
+header{background:var(--hbg);position:sticky;top:0;z-index:30}
+th{background:var(--thbg);position:sticky;top:0;z-index:2}
+.tw{overflow:auto;max-height:68vh;scrollbar-width:auto;scrollbar-color:#8aa0c4 transparent}
+.tw::-webkit-scrollbar{width:12px;height:12px}.tw::-webkit-scrollbar-thumb{background:#8aa0c4;border-radius:8px}
+.logoimg{max-height:46px;max-width:160px;object-fit:contain;display:none}
+.hero{text-align:center;margin-bottom:14px}.hero .logoimg{max-height:110px;max-width:80%;margin:0 auto}
+.who{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px;color:#c6d1e4}
+.who a,.who button{background:#ffffff22;color:#fff;border:0;padding:7px 12px;border-radius:8px;font:600 13px inherit;cursor:pointer;text-decoration:none}
+.dl{display:flex;align-items:center;gap:6px;margin:0}
+.dl input{min-width:150px}
+.up{position:fixed;right:16px;bottom:70px;width:46px;height:46px;border-radius:50%;border:0;background:var(--hl);color:#1b2a41;font-size:22px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px #0004;display:none;z-index:40}
+.up.show{display:block}
+#prevLogo{max-height:110px;max-width:240px;object-fit:contain;display:none;margin:10px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px}
+html[data-tema=oscuro]{--ink:#e6edf7;--muted:#9db0cb;--bg:#0e1522;--card:#172133;--line:#2b3b55;--thbg:#1e2b42;--hbg:#0a101b;color-scheme:dark}
+html[data-tema=oscuro] :is(input,select,textarea){background:#0f1827;color:var(--ink)}
+html[data-tema=oscuro] .btn{background:var(--hl);color:#1b2a41}
+html[data-tema=oscuro] .btn.alt{background:var(--card);color:var(--ink)}
+html[data-tema=oscuro] .btn.red{background:var(--bad);color:#fff}
+html[data-tema=oscuro] :is(nav button.on,header h1 mark,.kpi.main,.kpi.main span){color:#1b2a41}
+html[data-tema=oscuro] .b-Ajuste{background:#2a3a5a;color:#dbe6fa}
+html[data-tema=oscuro] .thumb{background:#223049}
+#hoja{display:none}
+@media print{
+  .tw{max-height:none!important;overflow:visible!important}
+  body.imprimiendo>*:not(#hoja){display:none!important}
+  body.imprimiendo #hoja{display:block;color:#000;background:#fff}
+  #hoja .hh{text-align:center;margin-bottom:10px}#hoja .hh img{max-height:70px;display:block;margin:0 auto 6px}
+  #hoja h2{margin:0;font-size:18px}#hoja p{margin:2px 0;font-size:12px}
+  #hoja table{width:100%;border-collapse:collapse}
+  #hoja th,#hoja td{border:1px solid #444;padding:5px 7px;font-size:12px;color:#000;background:#fff;position:static;white-space:normal}
+  #hoja thead{display:table-header-group}#hoja tr{break-inside:avoid}
+  #hoja .box{height:30px}#hoja .firma{margin-top:36px;display:flex;gap:40px;font-size:12px}#hoja .firma div{flex:1;border-top:1px solid #000;padding-top:4px;text-align:center}
+}
+@media print{header,.bar button,.bar input,.bar select,#toasts{display:none}section{display:block!important}}
+</style>
+</head>
+<body>
+<header>
+  <img class="logoimg" alt="Logo" referrerpolicy="no-referrer">
+  <h1><mark>Libreria</mark> Inventario</h1>
+  <nav id="tabs">
+    <button data-tab="dash" class="on">Dashboard</button>
+    <button data-tab="prod">Productos</button>
+    <button data-tab="mov">Movimientos</button>
+    <button data-tab="rep">Reportes</button>
+    <button data-tab="cfg">Configuración</button>
+  </nav>
+  <div class="who"><span id="uNombre"></span><a href="index.html">Inicio</a><button type="button" onclick="salir()">Salir</button></div>
+</header>
+
+<main>
+  <div id="banner"><h3>No se pudo cargar la base de datos</h3><p id="bannerMsg"></p><button class="btn" onclick="cargar()">Reintentar</button></div>
+
+  <!-- DASHBOARD -->
+  <section id="dash" class="on">
+    <div class="hero"><img class="logoimg" alt="Logo del negocio" referrerpolicy="no-referrer"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2">
+      <div class="panel"><h3>Productos con stock bajo</h3><div class="tw" id="dLow"></div></div>
+      <div class="panel"><h3>Últimos movimientos</h3><div class="tw" id="dMov"></div></div>
+    </div>
+  </section>
+
+  <!-- PRODUCTOS -->
+  <section id="prod">
+    <div class="bar">
+      <h2>Productos</h2>
+      <input id="qProd" type="search" placeholder="Buscar por código, nombre o marca">
+      <select id="fCat"></select>
+      <button class="btn" onclick="abrirProducto()">Nuevo producto</button>
+    </div>
+    <div class="panel tw" id="tProd"></div>
+  </section>
+
+  <!-- MOVIMIENTOS -->
+  <section id="mov">
+    <div class="bar">
+      <h2>Movimientos</h2>
+      <input id="qMov" type="search" placeholder="Buscar por producto, motivo o usuario">
+      <label class="dl">Desde <input id="fDesde" type="date"></label><label class="dl">Hasta <input id="fHasta" type="date"></label>
+      <button class="btn alt" type="button" onclick="limpiarMov()">Limpiar</button>
+      <select id="fTipo"><option value="">Todos los tipos</option><option>Entrada</option><option>Salida</option><option>Ajuste</option></select>
+      <button class="btn" onclick="abrirMov()">Registrar movimiento</button>
+    </div>
+    <div class="panel tw" id="tMov"></div>
+  </section>
+
+  <!-- REPORTES -->
+  <section id="rep">
+    <div class="bar"><h2>Reportes</h2><button class="btn" onclick="imprimirHoja('sistema')">Imprimir inventario del sistema</button><button class="btn" onclick="imprimirHoja('conteo')">Imprimir hoja de conteo físico</button><button class="btn alt" onclick="window.print()">Imprimir esta pantalla</button></div>
+    <div class="panel"><div class="bar"><h3 style="margin-right:auto">Productos con stock bajo</h3><button class="btn alt sm" onclick="csv('low')">Descargar CSV</button></div><div class="tw" id="rLow"></div></div>
+    <div class="panel"><div class="bar"><h3 style="margin-right:auto">Valor del inventario por categoría</h3><button class="btn alt sm" onclick="csv('val')">Descargar CSV</button></div><div class="tw" id="rVal"></div></div>
+    <div class="panel"><div class="bar"><h3 style="margin-right:auto">Historial de movimientos</h3><button class="btn alt sm" onclick="csv('mov')">Descargar CSV</button></div><div class="tw" id="rMov"></div></div>
+  </section>
+  <section id="cfg">
+    <div class="bar"><h2>Configuración</h2></div>
+    <div class="panel"><h3>Apariencia</h3>
+      <label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="chkOscuro" style="width:auto"> Modo oscuro <small>(se recuerda en este navegador)</small></label></div>
+    <div class="panel"><h3>Logo del negocio</h3>
+      <p style="margin:0;color:var(--muted)">Se guarda en Google Drive y se usa en el Dashboard, las hojas impresas y las facturas del POS. Se recomienda PNG con fondo transparente.</p>
+      <img id="prevLogo" alt="Logo actual" referrerpolicy="no-referrer">
+      <input type="file" id="fLogo" accept="image/*"></div>
+  </section>
+</main>
+<div id="hoja"></div>
+<button id="up" class="up" type="button" aria-label="Subir" onclick="scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<!-- Diálogo: producto -->
+<dialog id="dProd"><form id="fProd" novalidate>
+  <h2 id="dProdT">Nuevo producto</h2>
+  <div class="fg">
+    <div><label>Código (SKU)</label><input name="codigo" required></div>
+    <div><label>Marca <small>(opcional)</small></label><input name="marca"></div>
+    <div class="full"><label>Nombre</label><input name="nombre" required></div>
+    <div class="full"><label>Imagen del producto <small>(opcional · se sube a Google Drive)</small></label>
+      <input type="file" id="fImg" accept="image/*">
+      <img id="prevImg" class="thumb" alt="Vista previa" style="display:none"></div>
+    <div><label>Categoría</label><select name="categoria" id="selCat"></select></div>
+    <div><label>Unidad de medida</label><select name="unidad_medida"><option>Unidad</option><option>Paquete</option><option>Caja</option><option>Docena</option><option>Resma</option><option>Set</option><option>Par</option></select></div>
+    <div><label>Precio de compra (Q)</label><input name="precio_compra" type="number" step="0.01" min="0"></div>
+    <div><label>Precio de venta (Q)</label><input name="precio_venta" type="number" step="0.01" min="0"></div>
+    <div><label>Stock mínimo</label><input name="stock_minimo" type="number" min="0" step="1" value="5"></div>
+    <div id="stockIni"><label>Stock inicial</label><input name="stock_inicial" type="number" min="0" step="1" value="0"></div>
+    <div class="full"><label>Método de valuación</label><select name="metodo_valuacion"><option value="Promedio">Costo promedio</option><option value="PEPS">PEPS (primeras entradas, primeras salidas)</option></select></div>
+  </div>
+  <p class="err" id="eProd"></p>
+  <div class="foot"><button type="button" class="btn alt" onclick="dProd.close()">Cancelar</button><button class="btn">Guardar producto</button></div>
+</form></dialog>
+
+<!-- Diálogo: movimiento -->
+<dialog id="dMovD"><form id="fMov" novalidate>
+  <h2>Registrar movimiento</h2>
+  <div class="fg">
+    <div class="full"><label>Producto</label><select name="codigo" id="selProd"></select></div>
+    <div><label>Tipo</label><select name="tipo" id="selTipo"><option>Entrada</option><option>Salida</option><option>Ajuste</option></select></div>
+    <div><label id="lCant">Cantidad</label><input name="cantidad" type="number" step="1"></div>
+    <div id="boxCosto"><label>Costo unitario (Q)</label><input name="costo_unitario" type="number" step="0.01" min="0"></div>
+    <div><label>Motivo</label><select name="motivo" id="selMotivo"></select></div>
+    <div><label>Usuario</label><input name="usuario" placeholder="Tu nombre"></div>
+    <div class="full"><label>Observaciones <small>(opcional)</small></label><textarea name="observaciones" rows="2"></textarea></div>
+  </div>
+  <p class="err" id="eMov"></p>
+  <div class="foot"><button type="button" class="btn alt" onclick="dMovD.close()">Cancelar</button><button class="btn">Registrar</button></div>
+</form></dialog>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="loading">Conectando con Google Sheets…</div>
+
+<script>
+/* ===================== CONFIGURACIÓN =====================
+   Pega aquí la URL de tu aplicación web de Apps Script
+   (termina en /exec). Ver instrucciones al final del archivo. */
+const API_URL = "https://script.google.com/macros/s/AKfycbwP2UV1vDupOxtQLxCoaGfcHjsNqfFohH_ycO9BtvOxaKQ31kWXCLL_EampiDeomDCB/exec";
+
+/* ===== Sesión (se inicia en index.html) ===== */
+const SES0 = (() => { try { const s = JSON.parse(localStorage.getItem("sesion")); return s && s.expira > Date.now() ? s : null; } catch { return null; } })();
+if (!SES0) location.replace("index.html#expirada");
+else if (SES0.rol !== "Administrador") location.replace("pos-papeleria.html"); // los cajeros solo usan el POS
+const SES = SES0 || {token:"", nombre:"", rol:""};
+function salir(expirada) {
+  try { localStorage.removeItem("sesion"); } catch {}
+  location.replace("index.html" + (expirada === true ? "#expirada" : ""));
+}
+
+const CATEGORIAS = ["Cuadernos y Libretas","Escritura (Lápices y Bolígrafos)","Colores y Arte","Geometría y Medición","Organización (Estuches, Carpetas)","Mochilas y Loncheras","Papel y Cartulinas","Paquetes Escolares","Oficina y Varios"];
+const MOTIVOS = {Entrada:["Compra a proveedor","Devolución de cliente","Inventario inicial"],Salida:["Venta","Merma / daño","Uso interno","Devolución a proveedor"],Ajuste:["Corrección de inventario","Conteo físico"]};
+
+/* ===================== UTILIDADES ===================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const Q = n => "Q" + Number(n || 0).toLocaleString("es-GT", {minimumFractionDigits:2, maximumFractionDigits:2});
+const fecha = f => { const d = new Date(f); return isNaN(d) ? esc(f) : d.toLocaleString("es-GT", {dateStyle:"short", timeStyle:"short"}); };
+let S = {productos: [], movimientos: []};
+
+function toast(msg, tipo = "ok") {
+  const t = document.createElement("div"); t.className = "toast " + tipo; t.textContent = msg;
+  $("#toasts").append(t); setTimeout(() => t.remove(), 4000);
+}
+
+/* ===================== COMUNICACIÓN CON GOOGLE SHEETS ===================== */
+async function api(action, data) {
+  if (!API_URL || API_URL.startsWith("PEGA_AQUI")) throw new Error("Falta configurar API_URL en el código. Revisa las instrucciones al final del archivo.");
+  // POST como text/plain evita la verificación CORS previa que Apps Script no soporta
+  const r = data
+    ? await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({action, data, token:SES.token})})
+    : await fetch(API_URL + "?action=" + action + "&token=" + encodeURIComponent(SES.token));
+  if (!r.ok) throw new Error("El servidor respondió con el error " + r.status);
+  const j = await r.json();
+  if (j.error === "SESION_EXPIRADA") return salir(true);
+  if (!j.ok) throw new Error(j.error || "Error desconocido");
+  return j;
+}
+
+async function cargar() {
+  $("#loading").style.display = "grid";
+  try {
+    const j = await api("getAll");
+    S.productos = j.productos.map(p => ({...p, codigo:String(p.codigo), precio_compra:+p.precio_compra, precio_venta:+p.precio_venta, stock_minimo:+p.stock_minimo, stock_actual:+p.stock_actual}));
+    S.movimientos = j.movimientos.map(m => ({...m, codigo_producto:String(m.codigo_producto), cantidad:+m.cantidad, costo_unitario:+m.costo_unitario}))
+      .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+    CONF = j.config || {}; aplicarLogo();
+    $("#banner").style.display = "none";
+    renderTodo();
+  } catch (e) {
+    $("#bannerMsg").textContent = e.message + (e instanceof TypeError ? " (No hay conexión o la URL del script es incorrecta; verifica que esté desplegado con acceso para «Cualquier persona».)" : "");
+    $("#banner").style.display = "block";
+  } finally { $("#loading").style.display = "none"; }
+}
+
+/* Envía una operación de escritura y recarga los datos */
+async function enviar(action, data, okMsg, errEl) {
+  $("#loading").style.display = "grid";
+  try { await api(action, data); toast(okMsg); await cargar(); return true; }
+  catch (e) { errEl.textContent = e.message; toast(e.message, "error"); return false; }
+  finally { $("#loading").style.display = "none"; }
+}
+
+/* ===================== LÓGICA DE INVENTARIO ===================== */
+const activos = () => S.productos.filter(p => String(p.activo).toLowerCase() !== "no");
+const bajo = p => p.stock_actual <= p.stock_minimo;
+
+/* Valor de un producto: PEPS usa las entradas más recientes (lo que queda en bodega);
+   Promedio usa el costo promedio ponderado guardado en precio_compra. */
+function valor(p) {
+  if (p.metodo_valuacion !== "PEPS") return p.stock_actual * p.precio_compra;
+  let resto = p.stock_actual, v = 0;
+  for (const m of S.movimientos) { // ordenados de más reciente a más antiguo
+    if (resto <= 0) break;
+    if (m.codigo_producto === p.codigo && m.tipo === "Entrada") { const q = Math.min(resto, m.cantidad); v += q * m.costo_unitario; resto -= q; }
+  }
+  return v + resto * p.precio_compra;
+}
+const badge = p => p.stock_actual <= 0 ? '<span class="badge b-out">Agotado</span>' : bajo(p) ? '<span class="badge b-low">Stock bajo</span>' : '<span class="badge b-ok">Disponible</span>';
+
+/* ===================== RENDER ===================== */
+const tabla = (cols, filas, vacio) => filas.length
+  ? `<table><thead><tr>${cols.map(c => `<th class="${c[1] || ""}">${c[0]}</th>`).join("")}</tr></thead><tbody>${filas.join("")}</tbody></table>`
+  : `<div class="empty">${vacio}</div>`;
+
+function filaLow(p) { return `<tr><td>${esc(p.codigo)}</td><td title="${esc(p.nombre)}">${esc(corto(p.nombre))}</td><td class="n">${p.stock_actual}</td><td class="n">${p.stock_minimo}</td><td>${badge(p)}</td></tr>`; }
+const colsLow = [["Código"],["Producto"],["Stock","n"],["Mínimo","n"],["Estado"]];
+function filaMov(m) { return `<tr><td>${fecha(m.fecha)}</td><td><span class="badge b-${esc(m.tipo)}">${esc(m.tipo)}</span></td><td title="${esc(m.nombre_producto)}">${esc(corto(m.nombre_producto))}</td><td class="n">${m.cantidad > 0 && m.tipo === "Ajuste" ? "+" : ""}${m.cantidad}</td><td>${esc(m.motivo)}</td><td>${esc(m.usuario)}</td></tr>`; }
+const colsMov = [["Fecha"],["Tipo"],["Producto"],["Cantidad","n"],["Motivo"],["Usuario"]];
+
+function renderDash() {
+  const a = activos(), low = a.filter(bajo), total = a.reduce((s, p) => s + valor(p), 0);
+  $("#kpis").innerHTML = `
+    <div class="kpi main"><b>${Q(total)}</b><span>Valor total del inventario</span></div>
+    <div class="kpi"><b>${a.length}</b><span>Productos activos</span></div>
+    <div class="kpi"><b>${a.reduce((s, p) => s + p.stock_actual, 0)}</b><span>Unidades en existencia</span></div>
+    <div class="kpi"><b style="color:${low.length ? "var(--bad)" : "var(--ok)"}">${low.length}</b><span>Productos con stock bajo</span></div>`;
+  $("#dLow").innerHTML = tabla(colsLow, low.slice(0, 8).map(filaLow), "Todo el inventario está por encima del mínimo.");
+  $("#dMov").innerHTML = tabla(colsMov, S.movimientos.slice(0, 8).map(filaMov), "Aún no hay movimientos. Registra la primera entrada.");
+}
+
+function renderProd() {
+  const q = $("#qProd").value.toLowerCase(), c = $("#fCat").value;
+  const f = activos().filter(p => (!c || p.categoria === c) && [p.codigo, p.nombre, p.marca].join(" ").toLowerCase().includes(q));
+  $("#tProd").innerHTML = tabla([["Imagen"],["Código"],["Producto"],["Categoría"],["Stock","n"],["Mín.","n"],["Compra","n"],["Venta","n"],["Valor","n"],["Estado"],[""]],
+    f.map(p => `<tr><td>${p.imagen ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(p.imagen)}" alt="${esc(p.nombre)}" onerror="this.style.visibility='hidden'">` : '<div class="thumb"></div>'}</td><td>${esc(p.codigo)}</td><td title="${esc(p.nombre)}">${esc(corto(p.nombre))}<br><small style="color:var(--muted)">${esc(p.marca)} · ${esc(p.unidad_medida)} · ${esc(p.metodo_valuacion)}</small></td><td>${esc(p.categoria)}</td>
+      <td class="n"><b>${p.stock_actual}</b></td><td class="n">${p.stock_minimo}</td><td class="n">${Q(p.precio_compra)}</td><td class="n">${Q(p.precio_venta)}</td><td class="n">${Q(valor(p))}</td><td>${badge(p)}</td>
+      <td class="act"><button class="btn alt sm" onclick="abrirMov('${esc(p.codigo)}')">Mover</button><button class="btn alt sm" onclick="abrirProducto('${esc(p.codigo)}')">Editar</button><button class="btn red sm" onclick="eliminar('${esc(p.codigo)}')">Eliminar</button></td></tr>`),
+    "No se encontraron productos con ese filtro.");
+}
+
+function movFiltrados() {
+  const q = $("#qMov").value.toLowerCase(), t = $("#fTipo").value, d = $("#fDesde").value, h = $("#fHasta").value;
+  const ini = d ? new Date(d + "T00:00:00") : null, fin = h ? new Date(h + "T23:59:59") : null;
+  return S.movimientos.filter(m => (!t || m.tipo === t) && (!ini || new Date(m.fecha) >= ini) && (!fin || new Date(m.fecha) <= fin) && [m.nombre_producto, m.codigo_producto, m.motivo, m.usuario].join(" ").toLowerCase().includes(q));
+}
+const renderMov = () => $("#tMov").innerHTML = tabla([...colsMov, ["Costo unit.","n"],["Observaciones"]],
+  movFiltrados().map(m => filaMov(m).replace("</tr>", `<td class="n">${Q(m.costo_unitario)}</td><td>${esc(m.observaciones)}</td></tr>`)), "No hay movimientos que coincidan.");
+
+function valPorCategoria() {
+  return CATEGORIAS.map(c => { const l = activos().filter(p => p.categoria === c); return {cat:c, n:l.length, u:l.reduce((s, p) => s + p.stock_actual, 0), v:l.reduce((s, p) => s + valor(p), 0)}; }).filter(x => x.n);
+}
+function renderRep() {
+  $("#rLow").innerHTML = tabla(colsLow, activos().filter(bajo).map(filaLow), "No hay productos con stock bajo.");
+  const vc = valPorCategoria(), tot = vc.reduce((s, x) => s + x.v, 0);
+  $("#rVal").innerHTML = tabla([["Categoría"],["Productos","n"],["Unidades","n"],["Valor","n"]],
+    [...vc.map(x => `<tr><td>${esc(x.cat)}</td><td class="n">${x.n}</td><td class="n">${x.u}</td><td class="n">${Q(x.v)}</td></tr>`), `<tr><td><b>Total</b></td><td></td><td></td><td class="n"><b>${Q(tot)}</b></td></tr>`], "Sin datos.");
+  $("#rMov").innerHTML = tabla(colsMov, S.movimientos.slice(0, 100).map(filaMov), "Sin movimientos registrados.");
+}
+function renderTodo() { renderDash(); renderProd(); renderMov(); renderRep(); }
+
+/* ===================== PRODUCTOS (CRUD) ===================== */
+let editando = null, imgBase64 = null; // imgBase64: imagen nueva ya comprimida (sin el prefijo data:)
+
+/* Reduce la imagen a máx. 800 px y la convierte a JPEG (≈100 KB) antes de subirla */
+function comprimirImagen(archivo, max = 800) {
+  return new Promise((ok, fail) => {
+    const img = new Image(), url = URL.createObjectURL(archivo);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => fail(new Error("No se pudo leer la imagen."));
+    img.src = url;
+  });
+}
+function verPrevia(src) { const p = $("#prevImg"); p.src = src || ""; p.style.display = src ? "block" : "none"; }
+$("#fImg").addEventListener("change", async e => {
+  const a = e.target.files[0]; imgBase64 = null; verPrevia(editando && editando.imagen);
+  if (!a) return;
+  if (!a.type.startsWith("image/")) { e.target.value = ""; return $("#eProd").textContent = "El archivo debe ser una imagen (JPG, PNG, WEBP)."; }
+  if (a.size > 10 * 1024 * 1024) { e.target.value = ""; return $("#eProd").textContent = "La imagen es demasiado grande (máx. 10 MB)."; }
+  try { const d = await comprimirImagen(a); imgBase64 = d.split(",")[1]; verPrevia(d); $("#eProd").textContent = ""; }
+  catch (err) { $("#eProd").textContent = err.message; }
+});
+
+function abrirProducto(codigo) {
+  const f = $("#fProd"); f.reset(); $("#eProd").textContent = ""; imgBase64 = null;
+  editando = codigo ? S.productos.find(p => p.codigo === codigo) : null;
+  $("#dProdT").textContent = editando ? "Editar producto" : "Nuevo producto";
+  $("#stockIni").style.display = editando ? "none" : "";
+  if (editando) for (const k in editando) if (f.elements[k]) f.elements[k].value = editando[k];
+  verPrevia(editando && editando.imagen);
+  dProd.showModal();
+}
+$("#fProd").addEventListener("submit", async e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target)), err = $("#eProd");
+  d.codigo = d.codigo.trim(); d.nombre = d.nombre.trim();
+  // Validaciones
+  if (!d.codigo || !d.nombre) return err.textContent = "El código y el nombre son obligatorios.";
+  if (S.productos.some(p => p.codigo.toLowerCase() === d.codigo.toLowerCase() && p !== editando && String(p.activo).toLowerCase() !== "no")) return err.textContent = "Ya existe un producto con ese código.";
+  for (const k of ["precio_compra","precio_venta","stock_minimo"]) if (d[k] === "" || +d[k] < 0) return err.textContent = "Completa los precios y el stock mínimo con números válidos.";
+  if (+d.precio_venta < +d.precio_compra) return err.textContent = "El precio de venta no puede ser menor al de compra.";
+  if (!editando && (+d.stock_inicial < 0 || !Number.isInteger(+d.stock_inicial))) return err.textContent = "El stock inicial debe ser un número entero.";
+  if (imgBase64) { d.imagen_base64 = imgBase64; d.imagen_tipo = "image/jpeg"; d.imagen_nombre = d.codigo.replace(/[^\w-]/g, "_") + ".jpg"; }
+  if (editando) d.codigo_original = editando.codigo;
+  if (await enviar(editando ? "updateProduct" : "addProduct", d, editando ? "Producto actualizado" : "Producto creado", err)) dProd.close();
+});
+async function eliminar(codigo) {
+  const p = S.productos.find(x => x.codigo === codigo);
+  if (confirm(`¿Eliminar «${p.nombre}»? Su historial de movimientos se conservará.`)) enviar("deleteProduct", {codigo}, "Producto eliminado", {});
+}
+
+/* ===================== MOVIMIENTOS ===================== */
+function abrirMov(codigo) {
+  const f = $("#fMov"); f.reset(); $("#eMov").textContent = ""; f.elements.usuario.value = SES.nombre;
+  $("#selProd").innerHTML = activos().map(p => `<option value="${esc(p.codigo)}">${esc(p.codigo)} · ${esc(p.nombre)} (stock ${p.stock_actual})</option>`).join("");
+  if (!activos().length) return toast("Primero crea un producto.", "error");
+  if (codigo) $("#selProd").value = codigo;
+  ajustarMov(); dMovD.showModal();
+}
+function ajustarMov() {
+  const t = $("#selTipo").value, f = $("#fMov");
+  $("#selMotivo").innerHTML = MOTIVOS[t].map(m => `<option>${m}</option>`).join("");
+  $("#boxCosto").style.display = t === "Entrada" ? "" : "none";
+  $("#lCant").innerHTML = t === "Ajuste" ? "Cantidad <small>(+ suma, − resta)</small>" : "Cantidad";
+  const p = S.productos.find(x => x.codigo === $("#selProd").value);
+  if (p && t === "Entrada") f.elements.costo_unitario.value = p.precio_compra;
+}
+$("#selTipo").onchange = $("#selProd").onchange = ajustarMov;
+$("#fMov").addEventListener("submit", async e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target)), err = $("#eMov"), p = S.productos.find(x => x.codigo === d.codigo);
+  const c = +d.cantidad;
+  if (!c || !Number.isInteger(c)) return err.textContent = "Ingresa una cantidad entera distinta de cero.";
+  if (d.tipo !== "Ajuste" && c < 0) return err.textContent = "La cantidad debe ser positiva.";
+  if (d.tipo === "Salida" && c > p.stock_actual) return err.textContent = `Stock insuficiente. Disponible: ${p.stock_actual}.`;
+  if (d.tipo === "Ajuste" && p.stock_actual + c < 0) return err.textContent = "El ajuste dejaría el stock en negativo.";
+  if (d.tipo === "Entrada" && (d.costo_unitario === "" || +d.costo_unitario < 0)) return err.textContent = "Ingresa el costo unitario de la compra.";
+  if (!d.usuario.trim()) return err.textContent = "Indica quién registra el movimiento.";
+  if (await enviar("addMovement", d, `${d.tipo} registrada`, err)) dMovD.close();
+});
+
+/* ===================== EXPORTAR CSV ===================== */
+function csv(que) {
+  let filas;
+  if (que === "low") filas = [["codigo","nombre","stock","minimo"], ...activos().filter(bajo).map(p => [p.codigo, p.nombre, p.stock_actual, p.stock_minimo])];
+  else if (que === "val") filas = [["categoria","productos","unidades","valor"], ...valPorCategoria().map(x => [x.cat, x.n, x.u, x.v.toFixed(2)])];
+  else filas = [["fecha","tipo","producto","cantidad","costo","motivo","usuario","observaciones"], ...S.movimientos.map(m => [m.fecha, m.tipo, m.nombre_producto, m.cantidad, m.costo_unitario, m.motivo, m.usuario, m.observaciones])];
+  const txt = filas.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + txt], {type:"text/csv"})); a.download = `reporte-${que}.csv`; a.click();
+}
+
+/* ===================== INICIO ===================== */
+$("#tabs").onclick = e => { const t = e.target.dataset.tab; if (!t) return;
+  document.querySelectorAll("section,#tabs button").forEach(x => x.classList.remove("on"));
+  $("#" + t).classList.add("on"); e.target.classList.add("on"); };
+["qProd","fCat"].forEach(i => $("#" + i).addEventListener("input", renderProd));
+["qMov","fTipo","fDesde","fHasta"].forEach(i => $("#" + i).addEventListener("input", renderMov));
+$("#fCat").innerHTML = '<option value="">Todas las categorías</option>' + CATEGORIAS.map(c => `<option>${c}</option>`).join("");
+$("#selCat").innerHTML = CATEGORIAS.map(c => `<option>${c}</option>`).join("");
+
+/* ===================== NOMBRES CORTOS, LOGO, TEMA, IMPRESIÓN ===================== */
+let CONF = {};
+$("#uNombre").textContent = SES.nombre;
+// Muestra máximo 3 palabras por nombre (el nombre completo queda en el tooltip)
+const corto = n => { const w = String(n || "").trim().split(/\s+/); return w.length > 3 ? w.slice(0, 3).join(" ") + "…" : w.join(" "); };
+function limpiarMov() { ["qMov","fDesde","fHasta","fTipo"].forEach(i => $("#" + i).value = ""); renderMov(); }
+window.addEventListener("scroll", () => $("#up").classList.toggle("show", scrollY > 300));
+
+function aplicarLogo() {
+  document.querySelectorAll(".logoimg").forEach(i => { if (CONF.logo) { i.src = CONF.logo; i.style.display = "block"; i.onerror = () => i.style.display = "none"; } else i.style.display = "none"; });
+  const p = $("#prevLogo"); p.style.display = CONF.logo ? "block" : "none"; if (CONF.logo) p.src = CONF.logo;
+}
+function logoPng(archivo, max = 400) { // reduce el logo a 400 px conservando transparencia
+  return new Promise((ok, fail) => {
+    const img = new Image(), u = URL.createObjectURL(archivo);
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL("image/png")); };
+    img.onerror = () => fail(new Error("No se pudo leer la imagen.")); img.src = u;
+  });
+}
+$("#fLogo").addEventListener("change", async e => {
+  const a = e.target.files[0]; if (!a) return;
+  if (!a.type.startsWith("image/")) return toast("El logo debe ser una imagen.", "error");
+  $("#loading").style.display = "grid";
+  try { const d = await logoPng(a), j = await api("saveLogo", {imagen_base64:d.split(",")[1], imagen_tipo:"image/png", imagen_nombre:"logo.png"});
+    CONF.logo = j.resultado.logo; aplicarLogo(); toast("Logo guardado en Google Drive"); }
+  catch (er) { toast(er.message, "error"); } finally { $("#loading").style.display = "none"; e.target.value = ""; }
+});
+$("#chkOscuro").checked = document.documentElement.dataset.tema === "oscuro";
+$("#chkOscuro").onchange = e => { const t = e.target.checked ? "oscuro" : "claro"; document.documentElement.dataset.tema = t; try { localStorage.setItem("tema", t); } catch {} };
+
+/* Hojas imprimibles: "sistema" = inventario disponible · "conteo" = hoja en blanco para conteo físico */
+function imprimirHoja(tipo) {
+  const l = activos().sort((a, b) => (a.categoria + a.nombre).localeCompare(b.categoria + b.nombre, "es")), conteo = tipo === "conteo";
+  const filas = l.map(p => conteo
+    ? `<tr><td>${esc(p.codigo)}</td><td>${esc(p.nombre)}</td><td>${esc(p.categoria)}</td><td>${esc(p.unidad_medida)}</td><td class="box"></td><td class="box"></td></tr>`
+    : `<tr><td>${esc(p.codigo)}</td><td>${esc(p.nombre)}</td><td>${esc(p.categoria)}</td><td>${esc(p.unidad_medida)}</td><td class="n">${p.stock_actual}</td><td class="n">${Q(p.precio_compra)}</td><td class="n">${Q(valor(p))}</td></tr>`).join("");
+  const cab = conteo ? "<th>Código</th><th>Producto</th><th>Categoría</th><th>Unidad</th><th>Conteo físico</th><th>Observaciones</th>" : '<th>Código</th><th>Producto</th><th>Categoría</th><th>Unidad</th><th class="n">Stock</th><th class="n">Costo</th><th class="n">Valor</th>';
+  const total = l.reduce((s, p) => s + valor(p), 0);
+  $("#hoja").innerHTML = `<div class="hh">${CONF.logo ? `<img src="${esc(CONF.logo)}" alt="" referrerpolicy="no-referrer">` : ""}<h2>${conteo ? "Hoja de conteo físico de inventario" : "Inventario disponible en sistema"}</h2>
+    <p>Fecha: ${new Date().toLocaleString("es-GT")} · Productos: ${l.length}${conteo ? "" : " · Valor total: " + Q(total)}</p></div>
+    <table><thead><tr>${cab}</tr></thead><tbody>${filas}</tbody></table>
+    ${conteo ? '<div class="firma"><div>Contó</div><div>Verificó</div><div>Fecha</div></div>' : `<p style="margin-top:8px"><b>Total valorizado: ${Q(total)}</b> · Generado por ${esc(SES.nombre)}</p>`}`;
+  document.body.classList.add("imprimiendo");
+  setTimeout(() => window.print(), 150); // deja cargar el logo
+}
+window.addEventListener("afterprint", () => document.body.classList.remove("imprimiendo"));
+cargar();
+</script>
+
+<!--
+=====================================================================
+ INSTRUCCIONES DE CONFIGURACIÓN (Google Sheets + Apps Script)
+=====================================================================
+ 1. CREAR LA HOJA DE GOOGLE SHEETS
+    - Entra a https://sheets.google.com y crea una hoja en blanco.
+    - Ponle un nombre, por ejemplo "Inventario Papelería".
+      (Las pestañas Productos, Movimientos y Categorias se crean solas en el paso 2.)
+
+ 2. CREAR EL SCRIPT DE APPS SCRIPT
+    - En la hoja: menú Extensiones > Apps Script.
+    - Borra el contenido de Code.gs y pega el archivo "Code.gs" que acompaña a este HTML.
+    - Guarda (Ctrl+S).
+    - En el selector de funciones elige "configurarHojas" y pulsa Ejecutar.
+      Autoriza los permisos cuando Google lo pida
+      (Revisar permisos > tu cuenta > Avanzado > Ir al proyecto > Permitir).
+    - OPCIONAL: ejecuta "cargarDatosEjemplo" para llenar la hoja con útiles escolares de ejemplo.
+
+ 3. DESPLEGAR COMO APLICACIÓN WEB
+    - Botón "Implementar" > "Nueva implementación".
+    - Tipo (engranaje): "Aplicación web".
+    - Ejecutar como: "Yo".
+    - Quién tiene acceso: "Cualquier persona".
+    - Pulsa "Implementar".
+    - IMPORTANTE: cada vez que cambies Code.gs debes crear una nueva versión
+      (Implementar > Administrar implementaciones > Editar > Nueva versión).
+
+ 4. OBTENER LA URL DE LA APLICACIÓN WEB
+    - Al terminar, copia la "URL de la aplicación web"
+      (empieza con https://script.google.com/macros/s/ y termina en /exec).
+
+ 5. CONFIGURAR LA URL EN EL HTML
+    - Busca la constante API_URL en la sección <script> (arriba de este comentario).
+    - Reemplaza "PEGA_AQUI_LA_URL_DE_TU_APLICACION_WEB" por tu URL entre comillas.
+    - Guarda y abre el archivo en el navegador (o súbelo a cualquier hosting estático).
+
+ NOTAS
+    - Los movimientos actualizan el stock automáticamente en la pestaña Productos.
+    - Ajuste: cantidad positiva suma y negativa resta al stock.
+    - Eliminar un producto lo marca como inactivo (activo = "No") para conservar el historial.
+    - Cualquiera con la URL del script puede leer y modificar los datos; no la compartas públicamente.
+    - Si ves "No se pudo cargar la base de datos": revisa la URL, que el acceso sea
+      "Cualquier persona" y que hayas autorizado el script.
+=====================================================================
+-->
+<!--
+=====================================================================
+ ACTUALIZACIÓN: IMÁGENES DE PRODUCTOS EN GOOGLE DRIVE
+=====================================================================
+ 1. Apps Script: borra TODO el contenido del proyecto y pega el nuevo "Code.gs"
+    (reemplaza a Code.gs y Facturacion.gs anteriores; no dejes doGet/doPost duplicados).
+ 2. Ejecuta la función "prepararImagenes": agrega la columna "imagen" a la hoja Productos,
+    crea la carpeta "Papeleria_Imagenes" en tu Drive y pide los permisos de Drive. ACEPTA los permisos.
+    (Para usar una carpeta tuya, pega su ID en CARPETA_ID dentro de Code.gs.)
+ 3. Implementar > Administrar implementaciones > Editar > Nueva versión > Implementar
+    (así conservas la misma URL /exec). Es obligatorio tras agregar permisos de Drive.
+ 4. En este archivo, API_URL debe tener esa URL. Al guardar un producto con imagen, el HTML la
+    reduce a 800 px (JPEG), la envía en Base64 con fetch (Content-Type: text/plain => sin CORS
+    previo) y el script la guarda en Drive y escribe en la hoja el enlace
+    https://lh3.googleusercontent.com/d/ID_DEL_ARCHIVO
+=====================================================================
+-->
+<!--
+=====================================================================
+ ACTUALIZACIÓN: LOGIN, LOGO, MODO OSCURO, IMPRESIÓN DE HOJAS
+=====================================================================
+ - Esta página exige iniciar sesión en index.html (solo rol "Administrador").
+ - Pega tu URL de Apps Script en API_URL (la misma de index.html y del POS).
+ - Reportes > "Imprimir inventario del sistema" / "Imprimir hoja de conteo físico".
+ - Configuración: modo oscuro y logo (se guarda en Google Drive).
+=====================================================================
+-->
+</body>
+</html>
