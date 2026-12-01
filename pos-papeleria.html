@@ -108,18 +108,39 @@ html[data-tema=oscuro] .drow.on{background:#274070}
 html[data-tema=oscuro] .pay button.on{background:#12351f;color:#9be6b4}
 html[data-tema=oscuro] #dTicket :is(input,select){background:#fff;color:#000}
 @media(max-width:960px){.pos,.devgrid{grid-template-columns:1fr}.sticky{position:static}.selwrap{grid-template-columns:1fr}}
+/* --- Menú de categorías (izquierda del catálogo) --- */
+.catwrap{display:flex;gap:12px;align-items:flex-start}
+.catmenu{flex:0 0 172px;display:flex;flex-direction:column;gap:4px;max-height:340px;overflow:auto;padding-right:4px}
+.catbtn{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 10px;font:600 13px inherit;cursor:pointer}
+.catbtn .ico{font-size:18px;line-height:1}.catbtn .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.catbtn small{color:var(--muted);font-weight:600}
+.catbtn:hover{border-color:var(--blue)}
+.catbtn.on{background:var(--blue);border-color:var(--blue);color:#fff}.catbtn.on small{color:#dbe7ff}
+.catwrap .catalogo{flex:1;min-width:0}
+html[data-tema=oscuro] .catbtn{background:#172133;color:var(--ink)}
+html[data-tema=oscuro] .catbtn.on{background:var(--blue);color:#fff}
+@media(max-width:600px){.catwrap{flex-direction:column}.catmenu{flex-direction:row;flex:none;width:100%;max-height:none;overflow-x:auto;padding:0 0 6px}.catbtn{flex:none}}
+/* --- Descuento por producto e íconos en configuración --- */
+.ld{gap:3px}.ld select{width:48px;padding:5px 2px}.ld input{width:66px;padding:5px;text-align:right}
+.icorow{display:flex;align-items:center;gap:8px;margin:6px 0}.icorow span{flex:1;min-width:0}.icorow input{width:90px;text-align:center;font-size:18px;padding:6px}
+/* --- Ticket de 80 mm, alto continuo según los productos --- */
+@page{size:80mm auto;margin:0}
+#printTicket{display:none}
+#ticket{max-width:80mm;margin:0 auto}
+.ticket table td,.ticket table th{white-space:normal;word-break:break-word}.ticket td.n{white-space:nowrap}
 @media print{
-  body>*:not(dialog){display:none!important}
-  dialog{position:static;display:block;width:80mm;box-shadow:none;margin:0}
+  html,body{width:80mm;margin:0;padding:0;background:#fff}
+  body>*:not(#printTicket){display:none!important}
+  #printTicket{display:block;width:80mm;padding:3mm 4mm 6mm;box-sizing:border-box;background:#fff;color:#000}
+  #printTicket .ticket{font-size:12px;line-height:1.35}
   .noprint{display:none!important}
 }
 </style>
 </head>
 <body>
 <header>
-  <h1>Libreria · Punto de venta</h1>
+  <h1>Papelería · Punto de venta</h1>
   <nav id="tabs"><button data-v="venta" class="on">Venta</button><button data-v="hist">Facturas</button><button data-v="dev" class="disc">Devoluciones</button></nav>
-  <button class="hbtn" onclick="cargar()" title="Recargar productos">Actualizar productos</button>
+  <button class="hbtn" onclick="irInventario()" title="Ir a la pantalla de Inventario">Actualizar inventario</button>
   <button class="hbtn" onclick="abrirConfig()">Configuración</button>
   <a class="hbtn" href="index.html">Inicio</a><button class="hbtn" onclick="salir()">Salir (<span id="usr"></span>)</button>
 </header>
@@ -140,8 +161,9 @@ html[data-tema=oscuro] #dTicket :is(input,select){background:#fff;color:#000}
         <div id="readerBox"><div id="reader"></div><div class="foot"><button class="btn alt sm" onclick="camara(false)">Cerrar cámara</button></div></div>
       </div>
       <div class="card">
-        <div class="cat-top"><h2>Catálogo</h2><select id="catCat"><option value="">Todas las categorías</option></select></div>
-        <div class="catalogo" id="catalogo"><div class="empty">Cargando productos…</div></div>
+        <div class="cat-top"><h2>Catálogo</h2></div>
+        <div class="catwrap"><nav class="catmenu" id="catMenu" aria-label="Categorías"></nav>
+        <div class="catalogo" id="catalogo"><div class="empty">Cargando productos…</div></div></div>
       </div>
       <div class="card"><h2>Carrito <span class="badge" id="cnt">0</span></h2><div class="tw" id="cart"></div></div>
     </div>
@@ -149,13 +171,15 @@ html[data-tema=oscuro] #dTicket :is(input,select){background:#fff;color:#000}
     <div class="sticky"><div class="card">
       <h3>Resumen de la venta</h3>
       <div class="two"><div><label>NIT</label><input id="nit" placeholder="CF" value="CF"></div><div><label>Cliente <small style="font-weight:400">(opcional)</small></label><input id="cliente" placeholder="Consumidor final"></div></div>
-      <label>Descuento</label>
+      <label>IVA de esta factura</label>
+      <div class="pay" id="ivaSel" style="grid-template-columns:1fr 1fr"><button type="button" class="on" data-i="1">Con IVA</button><button type="button" data-i="0">Sin IVA</button></div>
+      <label>Descuento general</label>
       <div class="two"><select id="dTipo"><option value="%">%</option><option value="Q">Q</option></select><input id="dVal" type="number" min="0" step="0.01" placeholder="0"></div>
       <div style="margin-top:12px">
         <div class="row"><span>Productos</span><span id="tGross"></span></div>
         <div class="row"><span>Descuento</span><span id="tDesc"></span></div>
-        <div class="row"><span>Subtotal (sin IVA)</span><span id="tSub"></span></div>
-        <div class="row"><span>IVA 12%</span><span id="tIva"></span></div>
+        <div class="row"><span id="lSub">Subtotal (sin IVA)</span><span id="tSub"></span></div>
+        <div class="row"><span id="lIva">IVA</span><span id="tIva"></span></div>
         <div class="row total"><span>Total</span><span id="tTotal"></span></div>
         <div id="credBox"></div>
       </div>
@@ -186,7 +210,7 @@ html[data-tema=oscuro] #dTicket :is(input,select){background:#fff;color:#000}
 <!-- Factura / ticket -->
 <dialog id="dTicket"><div>
   <div class="ticket" id="ticket"></div>
-  <div class="foot noprint"><button class="btn alt" onclick="dTicket.close()">Cerrar</button><button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button></div>
+  <div class="foot noprint"><button class="btn alt" onclick="dTicket.close()">Cerrar</button><button class="btn" onclick="imprimirTicket()">Imprimir / Guardar PDF</button></div>
 </div></dialog>
 
 <!-- Vista previa grande del producto -->
@@ -200,12 +224,17 @@ html[data-tema=oscuro] #dTicket :is(input,select){background:#fff;color:#000}
   <label>Dirección</label><input name="direccion">
   <div class="two" style="grid-template-columns:1fr 1fr"><div><label>Serie de factura</label><input name="serie" maxlength="6" required></div><div><label>Cajero / usuario</label><input name="cajero" readonly title="Se toma de tu sesión"></div></div>
   <label><input type="checkbox" name="incluyeIVA" style="width:auto"> Los precios de venta ya incluyen IVA</label>
+  <label>IVA (%) <small style="font-weight:400">(si lo dejas vacío se usa 16%)</small></label><input name="ivaPct" type="number" min="0" max="100" step="0.01" placeholder="16">
   <label><input type="checkbox" id="oscuro" style="width:auto"> Modo oscuro</label>
   <label>Logo de la factura <small style="font-weight:400">(se guarda en Google Drive; solo administradores)</small></label>
   <img id="prevLogo" alt="Logo actual" referrerpolicy="no-referrer"><input type="file" id="fLogo" accept="image/*">
+  <label>Íconos de las categorías <small style="font-weight:400">(emoji; vacío = ícono por defecto)</small></label>
+  <div id="iconosCfg"></div>
+  <datalist id="emojis"><option value="📓"><option value="📒"><option value="📚"><option value="✏️"><option value="🖊️"><option value="🖍️"><option value="🎨"><option value="📐"><option value="📏"><option value="🎒"><option value="🍱"><option value="📄"><option value="🗂️"><option value="📁"><option value="📎"><option value="📌"><option value="✂️"><option value="🧮"><option value="🖨️"><option value="📦"><option value="🎁"><option value="🏷️"><option value="🧴"><option value="🔖"></datalist>
   <div class="foot"><button type="button" class="btn alt" onclick="dCfg.close()">Cancelar</button><button class="btn">Guardar</button></div>
 </form></dialog>
 
+<div id="printTicket" aria-hidden="true"></div>
 <div id="toasts" aria-live="polite"></div>
 
 <!-- Librería ligera para escanear con la cámara -->
@@ -224,7 +253,7 @@ function salir(expirada) {
   try { localStorage.removeItem("sesion"); } catch {}
   location.replace("index.html" + (expirada === true ? "#expirada" : ""));
 }
-const TASA_IVA = 0.12;
+const IVA_DEF = 16; // % de IVA si no hay uno configurado
 const CFG_DEF = {nombre:"Papelería Mi Escuela", nit:"1234567-8", direccion:"Jalapa, Guatemala", telefono:"", serie:"A", cajero:"Caja 1", incluyeIVA:true};
 
 /* localStorage solo para configuración y último número emitido */
@@ -242,6 +271,7 @@ function toast(m, t = "ok") { const e = document.createElement("div"); e.classNa
 function beep() { try { const a = new AudioContext(), o = a.createOscillator(); o.frequency.value = 900; o.connect(a.destination); o.start(); o.stop(a.currentTime + .08); } catch {} }
 
 let productos = [], facturas = [], devoluciones = [], cart = [], metodo = "Efectivo", enviando = false;
+let conIVA = true, catSel = "__todos__";
 let credito = {monto:0, ref:""}, devSel = null, devQty = {}; // crédito = reembolso de una devolución aplicado a la nueva venta
 
 /* ===================== COMUNICACIÓN CON GOOGLE SHEETS ===================== */
@@ -257,9 +287,9 @@ async function api(action, data) {
   return j;
 }
 const normFactura = f => { let x = {}; try { x = JSON.parse(f.productos || "{}"); } catch {}
-  return {numero:f.numero_factura, fecha:f.fecha, cliente:f.cliente, nit:x.nit || "CF", items:x.items || [], descuento:x.descuento || {monto:0}, subtotal:+f.subtotal, iva:+f.iva, total:+f.total, metodo:f.metodo_pago, pago:x.pago, cambio:x.cambio, credito:x.credito || 0, usuario:f.usuario}; };
+  return {numero:f.numero_factura, fecha:f.fecha, cliente:f.cliente, nit:x.nit || "CF", items:x.items || [], descuento:x.descuento || {monto:0}, subtotal:+f.subtotal, iva:+f.iva, total:+f.total, metodo:f.metodo_pago, pago:x.pago, cambio:x.cambio, credito:x.credito || 0, conIVA:x.con_iva !== false, ivaPct:x.iva_pct ?? 12, usuario:f.usuario}; };
 
-async function cargar() {
+async function cargar(quiet) {
   try {
     const j = await api("getPOS");
     productos = j.productos.filter(p => String(p.activo).toLowerCase() !== "no").map(p => ({...p, codigo:String(p.codigo), precio_venta:+p.precio_venta, stock_actual:+p.stock_actual}));
@@ -272,6 +302,7 @@ async function cargar() {
     cart = cart.filter(i => productos.find(p => p.codigo === i.codigo)).map(i => ({...i, stock:productos.find(p => p.codigo === i.codigo).stock_actual}));
     renderCart();
   } catch (e) {
+    if (quiet) return; // refresco automático: no molesta con avisos
     $("#bannerMsg").textContent = e.message + (e instanceof TypeError ? " (Sin conexión o URL incorrecta; verifica que el script esté desplegado para «Cualquier persona».)" : "");
     $("#banner").style.display = "block";
   }
@@ -323,24 +354,41 @@ async function camara(on) {
 }
 
 /* ===================== CARRITO Y TOTALES ===================== */
+/* % de IVA configurado (si no hay, 16%) */
+const ivaPct = () => { const n = parseFloat(cfg.ivaPct); return cfg.ivaPct !== "" && cfg.ivaPct != null && isFinite(n) && n >= 0 ? n : IVA_DEF; };
+/* Descuento de una línea del carrito: nunca supera su importe, así el precio no queda negativo */
+function lineaDesc(i) { const g = r2(i.precio * i.cantidad), v = Math.max(+i.dv || 0, 0); return r2(i.dt === "Q" ? Math.min(v, g) : g * Math.min(v, 100) / 100); }
+function dline(k, campo, val) {
+  const i = cart[k]; if (campo === "t") i.dt = val === "Q" ? "Q" : "%"; else i.dv = Math.max(+val || 0, 0);
+  const g = r2(i.precio * i.cantidad), tope = i.dt === "Q" ? g : 100;
+  if ((i.dv || 0) > tope) { i.dv = tope; toast(i.dt === "Q" ? "El descuento no puede superar el importe del producto." : "El descuento no puede pasar de 100%.", "error"); }
+  renderCart();
+}
+const descCell = (i, k) => `<span class="qty ld"><select onchange="dline(${k},'t',this.value)" aria-label="Tipo de descuento"><option value="%" ${i.dt !== "Q" ? "selected" : ""}>%</option><option value="Q" ${i.dt === "Q" ? "selected" : ""}>Q</option></select><input type="number" min="0" step="0.01" placeholder="0" value="${i.dv || ""}" onchange="dline(${k},'v',this.value)" aria-label="Descuento del producto"></span>`;
+
+/* Orden: descuentos por producto -> descuento general -> IVA -> total */
 function totales() {
   const gross = r2(cart.reduce((s, i) => s + i.precio * i.cantidad, 0));
+  const lin = r2(cart.reduce((s, i) => s + lineaDesc(i), 0)), base0 = r2(gross - lin);
   const v = Math.max(+$("#dVal").value || 0, 0), pct = $("#dTipo").value === "%";
-  const desc = r2(pct ? gross * Math.min(v, 100) / 100 : Math.min(v, gross));
-  const neto = r2(gross - desc); let sub, iva, total;
-  if (cfg.incluyeIVA) { total = neto; iva = r2(total * TASA_IVA / (1 + TASA_IVA)); sub = r2(total - iva); }
-  else { sub = neto; iva = r2(sub * TASA_IVA); total = r2(sub + iva); }
-  return {gross, desc, sub, iva, total, aPagar:r2(Math.max(0, total - credito.monto)), sobrante:r2(Math.max(0, credito.monto - total))};
+  const descG = r2(pct ? base0 * Math.min(v, 100) / 100 : Math.min(v, base0));
+  const neto = r2(base0 - descG), p = ivaPct() / 100; let sub, iva, total;
+  if (!conIVA) { sub = neto; iva = 0; total = neto; }                                        // Sin IVA: no se cobra IVA
+  else if (cfg.incluyeIVA) { total = neto; iva = r2(total * p / (1 + p)); sub = r2(total - iva); } // precios ya incluyen IVA
+  else { sub = neto; iva = r2(sub * p); total = r2(sub + iva); }                              // IVA se suma al subtotal
+  return {gross, desc:r2(lin + descG), lin, descG, sub, iva, total, aPagar:r2(Math.max(0, total - credito.monto)), sobrante:r2(Math.max(0, credito.monto - total))};
 }
 function renderCart() {
   $("#cnt").textContent = cart.reduce((s, i) => s + i.cantidad, 0);
-  $("#cart").innerHTML = cart.length ? `<table><thead><tr><th>Producto</th><th class="n">Precio</th><th>Cantidad</th><th class="n">Importe</th><th></th></tr></thead><tbody>` +
+  $("#cart").innerHTML = cart.length ? `<table><thead><tr><th>Producto</th><th class="n">Precio</th><th>Cantidad</th><th>Desc.</th><th class="n">Importe</th><th></th></tr></thead><tbody>` +
     cart.map((i, k) => `<tr><td><div class="ci">${thumb(i, "cth")}<span>${esc(i.nombre)}<br><small style="color:var(--muted)">${esc(i.codigo)}</small></span></div></td><td class="n">${Q(i.precio)}</td>
       <td><span class="qty"><button onclick="cant(${k},${i.cantidad - 1})">−</button><input type="number" min="1" max="${i.stock}" value="${i.cantidad}" onchange="cant(${k},+this.value)"><button onclick="cant(${k},${i.cantidad + 1})">+</button></span></td>
-      <td class="n"><b>${Q(i.precio * i.cantidad)}</b></td><td><button class="x" title="Quitar" onclick="cant(${k},0)">✕</button></td></tr>`).join("") + "</tbody></table>"
+      <td>${descCell(i, k)}</td>
+      <td class="n"><b>${Q(i.precio * i.cantidad - lineaDesc(i))}</b>${lineaDesc(i) ? `<br><small style="color:var(--muted);text-decoration:line-through">${Q(i.precio * i.cantidad)}</small>` : ""}</td><td><button class="x" title="Quitar" onclick="cant(${k},0)">✕</button></td></tr>`).join("") + "</tbody></table>"
     : `<div class="empty">El carrito está vacío. Escanea un producto para empezar.</div>`;
   const t = totales();
   $("#tGross").textContent = Q(t.gross); $("#tDesc").textContent = "− " + Q(t.desc); $("#tSub").textContent = Q(t.sub); $("#tIva").textContent = Q(t.iva); $("#tTotal").textContent = Q(t.total);
+  $("#lIva").textContent = conIVA ? `IVA ${ivaPct()}%` : "IVA (no aplica)"; $("#lSub").textContent = conIVA ? "Subtotal (sin IVA)" : "Subtotal";
   $("#credBox").innerHTML = credito.monto > 0 ? `<div class="row cred"><span>Crédito devolución ${esc(credito.ref)} <button class="x" title="Quitar crédito" onclick="quitarCredito()">✕</button></span><span>− ${Q(Math.min(credito.monto, t.total))}</span></div>
     <div class="row total"><span>A pagar</span><span>${Q(t.aPagar)}</span></div>${t.sobrante > 0 ? `<div class="change short">Saldo a devolver al cliente: ${Q(t.sobrante)}</div>` : ""}` : "";
   calcCambio();
@@ -371,14 +419,14 @@ async function cobrar() {
   if (t.total <= 0) return toast("El total debe ser mayor a cero.", "error");
   if (metodo === "Efectivo" && recibido < t.aPagar) return toast("El efectivo recibido es menor al total.", "error");
   const nit = $("#nit").value.trim() || "CF", cliente = $("#cliente").value.trim() || "Consumidor final";
-  const desc = {tipo:$("#dTipo").value, valor:+$("#dVal").value || 0, monto:t.desc};
-  const items = cart.map(i => ({codigo:i.codigo, nombre:i.nombre, cantidad:i.cantidad, precio:i.precio}));
+  const desc = {tipo:$("#dTipo").value, valor:+$("#dVal").value || 0, monto:t.descG, lineas:t.lin, total:t.desc};
+  const items = cart.map(i => ({codigo:i.codigo, nombre:i.nombre, cantidad:i.cantidad, precio:i.precio, desc_tipo:i.dt === "Q" ? "Q" : "%", desc_valor:+i.dv || 0, desc_monto:lineaDesc(i)}));
   const pago = metodo === "Efectivo" ? recibido : t.aPagar, cambio = metodo === "Efectivo" ? r2(recibido - t.aPagar) : 0;
   const cred = {credito:r2(Math.min(credito.monto, t.total)), ref_dev:credito.ref};
   enviando = true; $("#btnCobrar").disabled = true; $("#btnCobrar").textContent = "Procesando…";
   try {
-    const j = await api("addInvoice", {cliente, nit, items, descuento:desc, metodo_pago:metodo, pago, cambio, subtotal:t.sub, iva:t.iva, total:t.total, usuario:cfg.cajero, serie:cfg.serie, ...cred});
-    const f = {numero:j.resultado.numero, fecha:j.resultado.fecha, cliente, nit, items, descuento:desc, subtotal:t.sub, iva:t.iva, total:t.total, metodo, pago, cambio, credito:cred.credito, usuario:cfg.cajero};
+    const j = await api("addInvoice", {cliente, nit, items, descuento:desc, metodo_pago:metodo, pago, cambio, subtotal:t.sub, iva:t.iva, total:t.total, usuario:cfg.cajero, serie:cfg.serie, con_iva:conIVA, iva_pct:ivaPct(), ...cred});
+    const f = {numero:j.resultado.numero, fecha:j.resultado.fecha, cliente, nit, items, descuento:desc, subtotal:t.sub, iva:t.iva, total:t.total, metodo, pago, cambio, credito:cred.credito, conIVA, ivaPct:ivaPct(), usuario:cfg.cajero};
     ls.set("pos_ultimo", f.numero);
     toast("Venta registrada: " + f.numero);
     credito = {monto:0, ref:""}; limpiar(); mostrarTicket(f); cargar(); // recarga stock y historial
@@ -394,10 +442,11 @@ function mostrarTicket(f) {
     <div class="r"><span>Fecha:</span><span>${fechaTxt(f.fecha)}</span></div>
     <div>Cliente: ${esc(f.cliente)}<br>NIT: ${esc(f.nit)}</div><hr>
     <table style="width:100%"><thead><tr><th>Cant</th><th>Descripción</th><th class="n">Importe</th></tr></thead><tbody>
-    ${f.items.map(i => `<tr><td>${i.cantidad}</td><td>${esc(i.nombre)}<br>&nbsp;&nbsp;@ ${Q(i.precio)}</td><td class="n">${Q(i.precio * i.cantidad)}</td></tr>`).join("")}</tbody></table><hr>
+    ${f.items.map(i => `<tr><td>${i.cantidad}</td><td>${esc(i.nombre)}<br>&nbsp;&nbsp;@ ${Q(i.precio)}${i.desc_monto ? `<br>&nbsp;&nbsp;Desc. ${i.desc_tipo === "%" ? i.desc_valor + "% " : ""}−${Q(i.desc_monto)}` : ""}</td><td class="n">${Q(i.precio * i.cantidad - (i.desc_monto || 0))}</td></tr>`).join("")}</tbody></table><hr>
+    ${f.descuento && f.descuento.lineas ? `<div class="r"><span>Desc. por producto</span><span>− ${Q(f.descuento.lineas)}</span></div>` : ""}
     ${f.descuento && f.descuento.monto ? `<div class="r"><span>Descuento${f.descuento.tipo === "%" ? " (" + f.descuento.valor + "%)" : ""}</span><span>− ${Q(f.descuento.monto)}</span></div>` : ""}
     <div class="r"><span>Subtotal</span><span>${Q(f.subtotal)}</span></div>
-    <div class="r"><span>IVA 12%</span><span>${Q(f.iva)}</span></div>
+    <div class="r"><span>${f.conIVA === false ? "Sin IVA" : "IVA " + f.ivaPct + "%"}</span><span>${Q(f.iva)}</span></div>
     <div class="r"><b>TOTAL</b><b>${Q(f.total)}</b></div>
     ${f.credito ? `<div class="r"><span>Crédito devolución</span><span>− ${Q(f.credito)}</span></div><div class="r"><b>A PAGAR</b><b>${Q(Math.max(0, f.total - f.credito))}</b></div>` : ""}<hr>
     <div class="r"><span>Pago:</span><span>${esc(f.metodo)}</span></div>
@@ -419,11 +468,12 @@ const verFactura = n => mostrarTicket(facturas.find(f => f.numero === n));
 $("#qHist").addEventListener("input", renderHist);
 
 /* ===================== CONFIGURACIÓN ===================== */
-function abrirConfig() { const f = $("#fCfg"); for (const k in cfg) if (f.elements[k]) k === "incluyeIVA" ? f.elements[k].checked = cfg[k] : f.elements[k].value = cfg[k]; $("#oscuro").checked = document.documentElement.dataset.tema === "oscuro"; $("#prevLogo").src = LOGO; $("#prevLogo").style.display = LOGO ? "block" : "none"; dCfg.showModal(); }
+function abrirConfig() { const f = $("#fCfg"); for (const k in cfg) if (f.elements[k]) k === "incluyeIVA" ? f.elements[k].checked = cfg[k] : f.elements[k].value = cfg[k]; $("#oscuro").checked = document.documentElement.dataset.tema === "oscuro"; $("#prevLogo").src = LOGO; $("#prevLogo").style.display = LOGO ? "block" : "none"; f.elements.ivaPct.value = cfg.ivaPct ?? ""; renderIconosCfg(); dCfg.showModal(); }
 $("#fCfg").addEventListener("submit", e => {
   e.preventDefault(); const f = e.target;
-  cfg = {nombre:f.nombre.value.trim(), nit:f.nit.value.trim(), telefono:f.telefono.value.trim(), direccion:f.direccion.value.trim(), serie:f.serie.value.trim().toUpperCase(), cajero:f.cajero.value.trim(), incluyeIVA:f.incluyeIVA.checked};
-  ls.set("pos_cfg", cfg); dCfg.close(); renderCart(); toast("Configuración guardada");
+  if (f.ivaPct.value !== "" && (+f.ivaPct.value < 0 || +f.ivaPct.value > 100)) return toast("El IVA debe estar entre 0 y 100.", "error");
+  cfg = {nombre:f.nombre.value.trim(), nit:f.nit.value.trim(), telefono:f.telefono.value.trim(), direccion:f.direccion.value.trim(), serie:f.serie.value.trim().toUpperCase(), cajero:f.cajero.value.trim(), incluyeIVA:f.incluyeIVA.checked, ivaPct:f.ivaPct.value.trim(), iconos:leerIconos()};
+  ls.set("pos_cfg", cfg); dCfg.close(); renderCart(); renderCatalogo(); toast("Configuración guardada");
 });
 
 /* ===================== IMÁGENES, CATÁLOGO Y VISTA PREVIA ===================== */
@@ -431,13 +481,26 @@ $("#fCfg").addEventListener("submit", e => {
 function thumb(p, cls = "tth") {
   return p && p.imagen ? `<img class="${cls}" loading="lazy" referrerpolicy="no-referrer" src="${esc(p.imagen)}" alt="" onerror="this.style.visibility='hidden'">` : `<div class="${cls}"></div>`;
 }
+/* Categorías reales del inventario (se reconstruyen en cada recarga de productos) */
+const CAT_TODOS = "__todos__", CAT_SIN = "__sin__", ICO_DEF = "🏷️";
+const catDe = p => String(p.categoria || "").trim() || CAT_SIN;
+const iconoCat = c => c === CAT_TODOS ? "🗂️" : ((cfg.iconos || {})[c] || (c === CAT_SIN ? "📦" : ICO_DEF));
 function renderCatalogo() {
-  const c = $("#catCat"), cats = [...new Set(productos.map(p => p.categoria))].sort();
-  if (c.options.length !== cats.length + 1) { const v = c.value; c.innerHTML = '<option value="">Todas las categorías</option>' + cats.map(x => `<option>${esc(x)}</option>`).join(""); c.value = v; }
-  const l = productos.filter(p => !c.value || p.categoria === c.value);
-  $("#catalogo").innerHTML = l.length ? l.map(p => `<button class="tile ${p.stock_actual <= 0 ? "out" : ""}" data-c="${esc(p.codigo)}">${thumb(p)}<b>${esc(p.nombre)}</b><span>${Q(p.precio_venta)}</span><small>${p.stock_actual <= 0 ? "Agotado" : "Stock: " + p.stock_actual}</small></button>`).join("") : '<div class="empty">No hay productos para mostrar.</div>';
+  const cuenta = {}; productos.forEach(p => { const c = catDe(p); cuenta[c] = (cuenta[c] || 0) + 1; });
+  const nombres = Object.keys(cuenta).filter(c => c !== CAT_SIN).sort((a, b) => a.localeCompare(b, "es"));
+  if (catSel !== CAT_TODOS && catSel !== CAT_SIN && !cuenta[catSel]) catSel = CAT_TODOS; // la categoría ya no existe
+  const items = [[CAT_TODOS, "Todos", productos.length], ...nombres.map(c => [c, c, cuenta[c]]), [CAT_SIN, "Sin categoría", cuenta[CAT_SIN] || 0]];
+  $("#catMenu").innerHTML = items.map(([k, n, q]) => `<button type="button" class="catbtn ${k === catSel ? "on" : ""}" data-k="${esc(k)}" title="${esc(n)}"><span class="ico">${esc(iconoCat(k))}</span><span class="nm">${esc(n)}</span><small>${q}</small></button>`).join("");
+  const l = productos.filter(p => catSel === CAT_TODOS || catDe(p) === catSel);
+  $("#catalogo").innerHTML = l.length ? l.map(p => `<button class="tile ${p.stock_actual <= 0 ? "out" : ""}" data-c="${esc(p.codigo)}">${thumb(p)}<b>${esc(p.nombre)}</b><span>${Q(p.precio_venta)}</span><small>${p.stock_actual <= 0 ? "Agotado" : "Stock: " + p.stock_actual}</small></button>`).join("") : '<div class="empty">No hay productos en esta categoría.</div>';
 }
-$("#catCat").addEventListener("change", renderCatalogo);
+$("#catMenu").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { catSel = b.dataset.k; renderCatalogo(); } };
+/* Íconos por categoría (Configuración). Se guardan en cfg.iconos, junto a la demás configuración */
+function renderIconosCfg() {
+  const cats = [...new Set(productos.map(catDe))].filter(c => c !== CAT_SIN).sort((a, b) => a.localeCompare(b, "es")); cats.push(CAT_SIN);
+  $("#iconosCfg").innerHTML = cats.map(c => `<div class="icorow"><span>${esc(c === CAT_SIN ? "Sin categoría" : c)}</span><input data-cat="${esc(c)}" maxlength="8" list="emojis" value="${esc((cfg.iconos || {})[c] || "")}" placeholder="${c === CAT_SIN ? "📦" : ICO_DEF}" aria-label="Ícono de ${esc(c === CAT_SIN ? "Sin categoría" : c)}"></div>`).join("");
+}
+function leerIconos() { const m = {...(cfg.iconos || {})}; document.querySelectorAll("#iconosCfg [data-cat]").forEach(i => { const v = i.value.trim(); if (v) m[i.dataset.cat] = v; else delete m[i.dataset.cat]; }); return m; }
 $("#catalogo").onclick = $("#sugg").onclick = e => { const b = e.target.closest("[data-c]"); if (b) verProducto(b.dataset.c); };
 
 let sel = null, selQty = 1;
@@ -468,9 +531,10 @@ const quitarCredito = () => { credito = {monto:0, ref:""}; renderCart(); };
 function devueltas(num) { const m = {}; devoluciones.filter(d => d.numero_factura === num).forEach(d => d.items.forEach(i => m[i.codigo] = (m[i.codigo] || 0) + i.cantidad)); return m; }
 const devMax = (f, c) => { const i = f.items.find(x => x.codigo === c); return i.cantidad - (devueltas(f.numero)[c] || 0); };
 const devFactura = () => facturas.find(f => f.numero === devSel);
-function devMonto(f) {
-  const bruto = f.items.reduce((s, i) => s + i.precio * i.cantidad, 0), ratio = bruto > 0 ? ((f.descuento && f.descuento.monto) || 0) / bruto : 0;
-  return r2(f.items.reduce((s, i) => s + i.precio * (devQty[i.codigo] || 0), 0) * (1 - ratio));
+function devMonto(f) { // reembolso proporcional al total pagado (incluye descuentos e IVA)
+  const neto = i => i.precio * i.cantidad - (i.desc_monto || 0), base = f.items.reduce((s, i) => s + neto(i), 0);
+  const val = f.items.reduce((s, i) => s + (neto(i) / i.cantidad) * (devQty[i.codigo] || 0), 0);
+  return base > 0 ? r2(f.total * val / base) : 0;
 }
 function renderDev() {
   const q = $("#qDev").value.toLowerCase();
@@ -505,7 +569,7 @@ async function procesarDev(modo) {
   try {
     const j = await api("addReturn", {numero_factura:f.numero, items, motivo:$("#devMotivo").value, usuario:cfg.cajero}), r = j.resultado;
     toast(`Devolución ${r.numero} registrada. Reembolso: ${Q(r.monto)}`);
-    const lineas = items.map(it => ({...it, nombre:f.items.find(x => x.codigo === it.codigo).nombre, precio:f.items.find(x => x.codigo === it.codigo).precio}));
+    const lineas = items.map(it => { const o = f.items.find(x => x.codigo === it.codigo); return {...it, nombre:o.nombre, precio:r2(o.precio - (o.desc_monto || 0) / o.cantidad)}; });
     devQty = {}; await cargar(); // el stock ya subió: refresca productos
     if (modo === "solo") { ticketDev(r, f, lineas); }
     else {
@@ -546,6 +610,31 @@ $("#fLogo").addEventListener("change", async e => {
   catch (er) { toast(er.message, "error"); } finally { e.target.value = ""; }
 });
 $("#oscuro").onchange = e => { const t = e.target.checked ? "oscuro" : "claro"; document.documentElement.dataset.tema = t; try { localStorage.setItem("tema", t); } catch {} };
+
+/* ===================== IVA, IMPRESIÓN 80 mm, INVENTARIO, AUTO-REFRESCO ===================== */
+$("#ivaSel").onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return; conIVA = b.dataset.i === "1";
+  document.querySelectorAll("#ivaSel button").forEach(x => x.classList.toggle("on", x === b)); renderCart(); };
+
+/* Copia el ticket a un contenedor propio y lo imprime en rollo de 80 mm (@page size: 80mm auto) */
+function imprimirTicket() {
+  $("#printTicket").innerHTML = `<div class="ticket">${$("#ticket").innerHTML}</div>`;
+  setTimeout(() => window.print(), 120); // deja cargar el logo
+}
+window.addEventListener("afterprint", () => { $("#printTicket").innerHTML = ""; });
+
+/* "Actualizar inventario": lleva a la pantalla de Inventario (solo administradores) */
+function irInventario() {
+  if (SES.rol === "Administrador") location.href = "inventario-papeleria.html";
+  else { cargar(); toast("Tu usuario no tiene acceso al Inventario; se actualizaron los productos."); }
+}
+
+/* El inventario puede cambiar desde otra pantalla o equipo: la lista de categorías y productos se actualiza sola */
+function refrescar() {
+  const a = document.activeElement, escribiendo = a && a.id !== "scan" && /INPUT|SELECT|TEXTAREA/.test(a.tagName);
+  if (document.hidden || enviando || escribiendo || document.querySelector("dialog[open]") || !$("#venta").classList.contains("on")) return;
+  cargar(true);
+}
+setInterval(refrescar, 60000); document.addEventListener("visibilitychange", refrescar);
 
 /* ===================== NAVEGACIÓN Y ENFOQUE ===================== */
 $("#tabs").onclick = e => { const v = e.target.dataset.v; if (!v) return;
